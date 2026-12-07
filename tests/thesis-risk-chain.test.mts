@@ -7,6 +7,7 @@ import {
   expectedIntensityAllen2012,
   gdacsAlertFromTitle,
   haversineKm,
+  isMomentMagnitude,
   matchEventsToNode,
   naturalEventsToTriggers,
   quakesToTriggers,
@@ -108,6 +109,24 @@ describe('trigger matching and gate rule', () => {
     assert.ok(m.distanceKm < TRIGGER_WORKING_RULES.radiusKm);
     assert.ok(m.expectedIntensity !== undefined && m.expectedIntensity < 5);
     assert.equal(buildNodeChain(node('gibraltar'), [deep], null).state, 'monitor');
+  });
+
+  it('requires moment magnitude (Mw/mww/mwb) to escalate to assess (#143)', () => {
+    const hs = node('hsinchu');
+    assert.equal(isMomentMagnitude('Mw'), true);
+    assert.equal(isMomentMagnitude('mww'), true);
+    assert.equal(isMomentMagnitude('mb'), false);
+    assert.equal(isMomentMagnitude('ML'), false);
+    assert.equal(isMomentMagnitude(undefined), true);
+
+    const mbQuake = quake({ id: 'mb1', lat: hs.lat + 0.1, lon: hs.lon, depthKm: 10, magnitude: 6.2, magnitudeType: 'mb' });
+    const [mMb] = matchEventsToNode(hs, [mbQuake]);
+    assert.ok((mMb?.expectedIntensity ?? 0) >= TRIGGER_WORKING_RULES.intensityThreshold.chips);
+    assert.equal(mMb?.significant, false);
+    assert.equal(buildNodeChain(hs, [mbQuake], null).state, 'monitor');
+
+    const mwQuake = quake({ id: 'mw1', lat: hs.lat + 0.1, lon: hs.lon, depthKm: 10, magnitude: 6.2, magnitudeType: 'mww' });
+    assert.equal(buildNodeChain(hs, [mwQuake], null).state, 'assess');
   });
 
   it('treats GDACS orange/red alerts as significant non-seismic triggers', () => {

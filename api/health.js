@@ -2219,13 +2219,22 @@ function parseHealthVerdictSnapshot(raw, now, { requireChecks = true } = {}) {
 
 async function releaseHealthVerdictRefreshLock(lockToken) {
   if (!lockToken) return;
-  await redisPipeline([[
-    'EVAL',
-    HEALTH_VERDICT_RELEASE_LOCK_SCRIPT,
-    '1',
-    HEALTH_VERDICT_REFRESH_LOCK_KEY,
-    lockToken,
-  ]], 4_000).catch(() => null);
+  try {
+    const res = await redisPipeline([[
+      'EVAL',
+      HEALTH_VERDICT_RELEASE_LOCK_SCRIPT,
+      '1',
+      HEALTH_VERDICT_REFRESH_LOCK_KEY,
+      lockToken,
+    ]], 4_000);
+    if (!res?.[0]?.error) return;
+  } catch {
+    // Fall back to GET + compare + DEL when EVAL is blocked by the REST proxy.
+  }
+  const got = await redisPipeline([['GET', HEALTH_VERDICT_REFRESH_LOCK_KEY]], 4_000).catch(() => null);
+  if (got?.[0]?.result === lockToken) {
+    await redisPipeline([['DEL', HEALTH_VERDICT_REFRESH_LOCK_KEY]], 4_000).catch(() => null);
+  }
 }
 
 // Single source of truth for "is this check a problem?", shared by the compact

@@ -89,9 +89,21 @@ export function expectedIntensityAt(event: TriggerEvent, distanceKm: number, rul
 }
 
 /**
+ * Whether an earthquake magnitude type is a moment magnitude (Mw, mww, mwb, mwc, mwr).
+ * Events without an explicit magnitudeType (synthetic fixtures) are accepted;
+ * explicit non-Mw types (mb, ML, m, md, ms) remain informational only (#143).
+ */
+export function isMomentMagnitude(magType?: string): boolean {
+  if (magType === undefined) return true;
+  const trimmed = magType.trim();
+  if (!trimmed) return true;
+  return /^mw/i.test(trimmed);
+}
+
+/**
  * Whether a single event is a significant trigger for a node under the working
- * rules: for earthquakes, expected intensity at the node >= node threshold; for
- * other triggers, a GDACS orange or red alert.
+ * rules: for earthquakes, moment magnitude and expected intensity at the node
+ * >= node threshold; for other triggers, a GDACS orange or red alert.
  */
 export function isSignificant(
   event: TriggerEvent,
@@ -99,7 +111,9 @@ export function isSignificant(
   expectedIntensity?: number,
   threshold: number = rules.intensityThreshold.default,
 ): boolean {
-  if (event.kind === 'earthquake') return typeof expectedIntensity === 'number' && expectedIntensity >= threshold;
+  if (event.kind === 'earthquake') {
+    return isMomentMagnitude(event.magnitudeType) && typeof expectedIntensity === 'number' && expectedIntensity >= threshold;
+  }
   return event.alertLevel === 'red' || event.alertLevel === 'orange';
 }
 

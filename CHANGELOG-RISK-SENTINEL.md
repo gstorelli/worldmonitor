@@ -8,6 +8,7 @@ Formato di ogni voce: numero della PR, cosa cambia per chi usa il portale, event
 
 ## 8 dicembre 2026
 
+- **#98**: regola degli inneschi ristretta alle sole magnitudo momento (`Mw` / `mww` / `mwb` / `mwc` / `mwr`): eventi `mb` o `ML` restano visibili come informativi ma non aprono lo stato `assess`/`gate`. Nel Monitor inneschi le sequenze Gardner-Knopoff diventano la vista predefinita. Aggiunti fallback non-`EVAL` su Redis in `server/_shared/redis.ts`, `api/health.js` e `scripts/seed-forecasts.mjs`; rimossa la dipendenza inutilizzata `@xenova/transformers` dal sidecar; aggiornati `docs/thesis/ARCHITECTURE-THESIS.md` e `ALIGNMENT-PLAN.md` allo stato Risk Sentinel 3.0.
 - **#97**: completati i canali di falsa dichiarazione (`origin`, `classification`) per tutte le misure modulatrici in `data/policy-registry.json`, sbloccando il calcolo dello strato C dal registro datato per 7 beni su 8 (il rame HS 7403 resta non calcolabile). Verificati sui testi ufficiali il Reg. (UE) 2024/1652 (cereali RU/BY, dal 1/7/2024), il Reg. (UE) 2022/433 (dazi compensativi inox, in riesame), il Reg. (UE) 2026/2108 (nuovo CDU/EUCA), il D.Lgs. 141/2024 (abrogazione TULD) e le scadenze delle misure emergenziali 2022. Le misure `in-riesame` contano ora in C (mantenendo il badge distinto in Policy); consolidati i modulatori duplicati e i dati Comext 2025 del nichel in `thesis-model.ts`; aggiornate le scadenze 2027 in Research (`calls.json`), assegnati gli strati multipli in `research-layer-overrides.json` e rigenerati bibliografia e grafo delle citazioni.
 
 ## 13 novembre 2026

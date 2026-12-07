@@ -596,29 +596,33 @@ export async function compareAndDeleteRedisKey(key: string, expectedValue: strin
 
   const finalKey = raw ? key : prefixKey(key);
   const script = "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end";
+  const post = (command: string[]) => fetch(`${url}/`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(command),
+    signal: AbortSignal.timeout(REDIS_PIPELINE_TIMEOUT_MS),
+  });
   try {
-    const response = await fetch(`${url}/`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(['EVAL', script, '1', finalKey, expectedValue]),
-      signal: AbortSignal.timeout(REDIS_PIPELINE_TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      console.warn(`[redis] compareAndDeleteRedisKey HTTP ${response.status}`);
-      return false;
+    const response = await post(['EVAL', script, '1', finalKey, expectedValue]);
+    if (response.ok) {
+      const data = (await response.json().catch(() => null)) as { result?: unknown; error?: string } | null;
+      if (!data?.error) return data?.result === 1;
     }
-    const data = (await response.json().catch(() => null)) as {
-      result?: unknown;
-      error?: string;
-    } | null;
-    if (data?.error) {
-      console.warn('[redis] compareAndDeleteRedisKey failed:', data.error);
-      return false;
-    }
-    return data?.result === 1;
+  } catch {
+    // Fall through to non-Lua fallback (self-hosted proxy blocks EVAL).
+  }
+  try {
+    const getResp = await post(['GET', finalKey]);
+    if (!getResp.ok) return false;
+    const getData = (await getResp.json().catch(() => null)) as { result?: unknown } | null;
+    if (getData?.result !== expectedValue) return false;
+    const delResp = await post(['DEL', finalKey]);
+    if (!delResp.ok) return false;
+    const delData = (await delResp.json().catch(() => null)) as { result?: unknown } | null;
+    return delData?.result === 1;
   } catch (err) {
     console.warn('[redis] compareAndDeleteRedisKey failed:', errMsg(err));
     return false;
