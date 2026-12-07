@@ -36,7 +36,7 @@ export default [
     "note": "Accessed 8 October 2026",
     "layers": [
       "node",
-      "good"
+      "signal"
     ],
     "verified": true,
     "verification": "P",
@@ -75,7 +75,7 @@ export default [
     "entryType": "misc",
     "note": "Software. https://n8n.io. Accessed 13 November 2026",
     "layers": [
-      "method"
+      "platform"
     ],
     "verified": true,
     "verification": "P",
@@ -539,7 +539,8 @@ export default [
     "entryType": "misc",
     "note": "Event us7000m9g4 (Hualien, Taiwan, 2 April 2024 UTC), accessed 8 October 2026",
     "layers": [
-      "trigger"
+      "trigger",
+      "signal"
     ],
     "verified": true,
     "verification": "P",
@@ -925,8 +926,8 @@ export default [
     "entryType": "misc",
     "note": "Extra-EU imports of HS 8542 by partner, 2024, value in euro; extracted 8 October 2026 through the Comext dissemination API. Shares are own calculations",
     "layers": [
-      "node",
-      "good"
+      "supply",
+      "signal"
     ],
     "verified": true,
     "verification": "API",
@@ -1096,7 +1097,7 @@ export default [
       "modulator"
     ],
     "verified": true,
-    "verification": "P",
+    "verification": "T",
     "summary": "",
     "limitation": ""
   },
@@ -1456,8 +1457,8 @@ export default [
     "entryType": "misc",
     "note": "Annual import values (euro) and quantities (kg) for the strategic goods of the thesis, all partners, extracted on 11 October 2026 through the Comext dissemination API with research/data-extraction/fetch_comext.py (repository gstorelli/worldmonitor, branch thesis-data-extract); shares and HHI are own calculations",
     "layers": [
-      "node",
-      "good"
+      "supply",
+      "signal"
     ],
     "verified": true,
     "verification": "API",
@@ -1483,27 +1484,6 @@ export default [
     ],
     "verified": true,
     "verification": "T",
-    "summary": "",
-    "limitation": ""
-  },
-  {
-    "ref": 72,
-    "key": "council_cereals_2024",
-    "authors": "Council of the European Union",
-    "year": 2024,
-    "title": "Council sets higher tariffs on Russian and Belarusian grain products",
-    "type": "institutional",
-    "venue": "Press release, 30 May 2024 (as republished by the EEAS)",
-    "doi": null,
-    "url": "https://www.eeas.europa.eu/delegations/ukraine/council-sets-higher-tariffs-russian-and-belarusian-grain-products_en",
-    "entryType": "misc",
-    "howpublished": "Press release, 30 May 2024 (as republished by the EEAS)",
-    "layers": [
-      "supply",
-      "modulator"
-    ],
-    "verified": true,
-    "verification": "P",
     "summary": "",
     "limitation": ""
   },
@@ -1563,7 +1543,8 @@ export default [
     "howpublished": "United Nations and European Commission",
     "note": "https://www.gdacs.org/About/overview.aspx, accessed 11 October 2026",
     "layers": [
-      "trigger"
+      "trigger",
+      "signal"
     ],
     "verified": true,
     "verification": "P",
@@ -1583,7 +1564,8 @@ export default [
     "entryType": "misc",
     "note": "https://www.emsc-csem.org, accessed 11 October 2026",
     "layers": [
-      "trigger"
+      "trigger",
+      "signal"
     ],
     "verified": true,
     "verification": "P",
@@ -1648,7 +1630,7 @@ export default [
       "modulator"
     ],
     "verified": true,
-    "verification": "P",
+    "verification": "T",
     "summary": "",
     "limitation": ""
   },
@@ -1670,7 +1652,7 @@ export default [
       "modulator"
     ],
     "verified": true,
-    "verification": "P",
+    "verification": "T",
     "summary": "",
     "limitation": ""
   },
@@ -1818,7 +1800,8 @@ export default [
     "entryType": "misc",
     "note": "Reanalysis from ERA5 (0.25\\textdegree, from 1940), ERA5-Land and ECMWF IFS; free API for non-commercial use; https://open-meteo.com/en/docs/historical-weather-api, accessed 15 October 2026",
     "layers": [
-      "trigger"
+      "trigger",
+      "signal"
     ],
     "verified": true,
     "verification": "P",
@@ -1838,7 +1821,8 @@ export default [
     "entryType": "misc",
     "note": "https://eonet.gsfc.nasa.gov/docs/v3, accessed 15 October 2026",
     "layers": [
-      "trigger"
+      "trigger",
+      "signal"
     ],
     "verified": true,
     "verification": "P",
@@ -1858,7 +1842,8 @@ export default [
     "entryType": "misc",
     "note": "https://www.nhc.noaa.gov/gis/, accessed 15 October 2026",
     "layers": [
-      "trigger"
+      "trigger",
+      "signal"
     ],
     "verified": true,
     "verification": "P",
@@ -1941,6 +1926,113 @@ export default [
     "url": "https://doi.org/10.5281/zenodo.20735384",
     "entryType": "misc",
     "note": "Dataset, released 23 June 2026. Licence CC BY-NC-SA 4.0",
+    "layers": [
+      "trigger"
+    ],
+    "verified": true,
+    "verification": "P",
+    "summary": "",
+    "limitation": ""
+  },
+  {
+    "ref": 94,
+    "key": "reg_2024_1652",
+    "authors": "Council of the European Union",
+    "year": 2024,
+    "title": "Council Regulation (EU) 2024/1652 of 30 May 2024 amending Annex I to Regulation (EEC) No 2658/87 on the tariff and statistical nomenclature and on the Common Customs Tariff",
+    "type": "institutional",
+    "venue": "Official Journal of the European Union, L series, 10.6.2024",
+    "doi": null,
+    "url": "http://data.europa.eu/eli/reg/2024/1652/oj",
+    "entryType": "misc",
+    "howpublished": "Official Journal of the European Union, L series, 10.6.2024",
+    "note": "CELEX 32024R1652; entry into force 1 July 2024 (EUR 148/t durum wheat, EUR 95/t common wheat and meslin from Russia and Belarus). http://data.europa.eu/eli/reg/2024/1652/oj",
+    "layers": [
+      "supply",
+      "modulator"
+    ],
+    "verified": true,
+    "verification": "T",
+    "summary": "",
+    "limitation": ""
+  },
+  {
+    "ref": 95,
+    "key": "reg_2022_433",
+    "authors": "European Commission",
+    "year": 2022,
+    "title": "Commission Implementing Regulation (EU) 2022/433 of 15 March 2022 imposing definitive countervailing duties on imports of stainless steel cold-rolled flat products originating in India and Indonesia and amending Implementing Regulation (EU) 2021/2012",
+    "type": "institutional",
+    "venue": "Official Journal of the European Union, L 88, 16.3.2022",
+    "doi": null,
+    "url": "http://data.europa.eu/eli/reg_impl/2022/433/oj",
+    "entryType": "misc",
+    "howpublished": "Official Journal of the European Union, L 88, 16.3.2022",
+    "note": "CELEX 32022R0433; expiry review opened 30 September 2026 (OJ C/2026/5033). http://data.europa.eu/eli/reg_impl/2022/433/oj",
+    "layers": [
+      "supply",
+      "modulator"
+    ],
+    "verified": true,
+    "verification": "T",
+    "summary": "",
+    "limitation": ""
+  },
+  {
+    "ref": 96,
+    "key": "reg_2026_2108",
+    "authors": "Parliament, E.; Union, C. o. t. E.",
+    "year": 2026,
+    "title": "Regulation (EU) 2026/2108 of 16 September 2026 establishing the Union Customs Code and the European Union Customs Authority, and repealing Regulation (EU) No 952/2013",
+    "type": "institutional",
+    "venue": "Official Journal of the European Union, L series, 19.9.2026",
+    "doi": null,
+    "url": "http://data.europa.eu/eli/reg/2026/2108/oj",
+    "entryType": "misc",
+    "howpublished": "Official Journal of the European Union, L series, 19.9.2026",
+    "note": "CELEX 32026R2108; entered into force 20 September 2026. http://data.europa.eu/eli/reg/2026/2108/oj",
+    "layers": [
+      "customs-vulnerability"
+    ],
+    "verified": true,
+    "verification": "T",
+    "summary": "",
+    "limitation": ""
+  },
+  {
+    "ref": 97,
+    "key": "dlgs_141_2024",
+    "authors": "Repubblica Italiana",
+    "year": 2024,
+    "title": "Decreto Legislativo 26 settembre 2024, n. 141 –- Disposizioni nazionali complementari al codice doganale dell'Unione e revisione del sistema sanzionatorio in materia di accise e altre imposte indirette sulla produzione e sui consumi",
+    "type": "institutional",
+    "venue": "Gazzetta Ufficiale della Repubblica Italiana, Serie Generale n. 232, 3.10.2024",
+    "doi": null,
+    "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-09-26;141",
+    "entryType": "misc",
+    "howpublished": "Gazzetta Ufficiale della Repubblica Italiana, Serie Generale n. 232, 3.10.2024",
+    "note": "In force 4 October 2024; repeals DPR 43/1973 (TULD). https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-09-26;141",
+    "layers": [
+      "customs-vulnerability"
+    ],
+    "verified": true,
+    "verification": "T",
+    "summary": "",
+    "limitation": ""
+  },
+  {
+    "ref": 98,
+    "key": "rougier_global_2018",
+    "authors": "Rougier, J.; Sparks, R. S. J.; Cashman, K. V.; Brown, S. K.",
+    "year": 2018,
+    "title": "The global magnitude–frequency relationship for large explosive volcanic eruptions",
+    "type": "journal",
+    "venue": "Earth and Planetary Science Letters",
+    "doi": "10.1016/j.epsl.2017.11.015",
+    "url": "https://doi.org/10.1016/j.epsl.2017.11.015",
+    "entryType": "article",
+    "volume": "482",
+    "pages": "621–629",
     "layers": [
       "trigger"
     ],

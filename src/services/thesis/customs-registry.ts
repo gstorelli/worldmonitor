@@ -4,8 +4,10 @@
  *
  * Rule: the channels with an incentive for HS heading `hs` at time `t` are the
  * union of the `channels` of the register entries that
- *   - have role 'modulatore' and statusCode 'verificata' ('in-riesame' and
- *     'da-verificare' never count),
+ *   - have role 'modulatore' and statusCode 'verificata' or 'in-riesame' (under
+ *     Reg. (EU) 2016/1036 art. 11(2) and Reg. (EU) 2016/1037 art. 18(2), expiry
+ *     reviews keep duties legally in force pending outcome; 'da-verificare'
+ *     never counts),
  *   - list `hs` in `goods`,
  *   - are in force at t: inForceFrom <= t < expiresOn (null expiresOn = open).
  * An entry with a null inForceFrom or null channels does not count: an unknown
@@ -69,7 +71,7 @@ export function customsAsOf(registry: CustomsRegistry | null, hs: string, t: num
   const channels = new Set<string>();
   let validFrom: number | null = null;
   for (const e of registry?.entries ?? []) {
-    if (e.role !== 'modulatore' || e.statusCode !== 'verificata') continue;
+    if (e.role !== 'modulatore' || (e.statusCode !== 'verificata' && e.statusCode !== 'in-riesame')) continue;
     if (!e.goods?.includes(hs) || !e.channels) continue;
     const from = isoMs(e.inForceFrom);
     if (from === null || t < from) continue;

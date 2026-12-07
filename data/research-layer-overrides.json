@@ -2,10 +2,30 @@
   "$comment": "Per-source layer overrides for scripts/build-research-bibliography.mjs: bib key -> full layer list, replacing the default layers of the register section. Only overrides justified by the rules of the thesis model (CLAUDE.md of both repositories) belong here; layer ids must be listed in src/config/thesis-layers.ts. Doubtful sources keep the section default.",
   "overrides": {
     "gdelt_data_2026": ["signal"],
-    "ucdp_ged_2026": ["signal"]
+    "ucdp_ged_2026": ["signal"],
+    "emsc_2026": ["trigger", "signal"],
+    "gdacs_2026": ["trigger", "signal"],
+    "usgs_comcat_2017": ["trigger", "signal"],
+    "open_meteo_2026": ["trigger", "signal"],
+    "eonet_2026": ["trigger", "signal"],
+    "nhc_gis_2026": ["trigger", "signal"],
+    "noauthor_imf_nodate": ["node", "signal"],
+    "eurostat_comext_2026": ["supply", "signal"],
+    "eurostat_comext_ch3_2026": ["supply", "signal"],
+    "gmbh_n8n_2023": ["platform"]
   },
   "reasons": {
     "gdelt_data_2026": "GDELT is a signal, never a trigger or a hazard measure (CLAUDE.md, rule 4).",
-    "ucdp_ged_2026": "Conflict events are a signal or a modulator, a trigger only when they interrupt a node (CLAUDE.md). The register row does not state the modulator role, so only signal is set."
+    "ucdp_ged_2026": "Conflict events are a signal or a modulator, a trigger only when they interrupt a node (CLAUDE.md). The register row does not state the modulator role, so only signal is set.",
+    "emsc_2026": "EMSC provides real-time seismic trigger detection and also serves as an operational corroboration signal (CLAUDE.md).",
+    "gdacs_2026": "GDACS alerts act as non-seismic triggers and operational corroboration signals.",
+    "usgs_comcat_2017": "USGS ComCat serves as seismic trigger cross-check and real-time corroboration signal.",
+    "open_meteo_2026": "Open-Meteo delivers ERA5 climate anomalies used as slow-onset triggers and operational node signals.",
+    "eonet_2026": "NASA EONET supplies natural-event triggers and corroboration signals.",
+    "nhc_gis_2026": "NOAA NHC supplies tropical cyclone triggers and live tracking signals.",
+    "noauthor_imf_nodate": "IMF PortWatch defines chokepoint/port nodes and supplies daily transit signals for disruption dating.",
+    "eurostat_comext_2026": "Eurostat Comext measures supply vulnerability (S) and monthly border trade anomaly signals.",
+    "eurostat_comext_ch3_2026": "Eurostat Comext DS-045409 measures EU27/Italian supply vulnerability (S) and trade-shift signals.",
+    "gmbh_n8n_2023": "n8n is the workflow automation platform software used for ingestion, not a scientific method."
   }
 }

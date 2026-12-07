@@ -1,7 +1,7 @@
 {
   "$comment": "Risk Sentinel — recurring venues pertinent to the thesis (Earth sciences and risk, customs, maritime trade, applied AI, method). Pruned on 13/10/2026 (removed NeurIPS, ACL/EMNLP, IEEE BigData, FAccT, TRISTAN, GTR events, WTO Public Forum). A deadline is set only once verified on the official site; otherwise the typical window is shown. Topics: rischio, dogane, commercio, ia, metodo (labels in calls.ts).",
   "schema_version": 2,
-  "updated_at": "2026-10-13",
+  "updated_at": "2026-12-08",
   "calls": [
     {
       "id": "wco-tech",
@@ -24,11 +24,11 @@
       "themes": [
         "ia"
       ],
-      "typicalWindow": "Submission primavera, conferenza estate",
-      "deadline": null,
-      "location": "Europa (rotante)",
-      "url": "https://www.xai-conference.org/",
-      "notes": "Sede dedicata all'explainability: possibile sbocco per la parte sull'IA doganale spiegabile e sui suoi limiti (Cap. 2), da valutare con le tutor."
+      "typicalWindow": "5th World Conference on eXplainable AI: Bari, 7–9 luglio 2027; submission deadline 1 febbraio 2027",
+      "deadline": "2027-02-01",
+      "location": "Bari, Italia",
+      "url": "https://xaiworldconference.com/",
+      "notes": "Sede dedicata all'explainability a Bari: zero trasferta; target per l'architettura spiegabile 4.0 e i vincoli dell'AI Act."
     },
     {
       "id": "iscram",
@@ -38,11 +38,11 @@
         "rischio",
         "ia"
       ],
-      "typicalWindow": "ISCRAM 2027 a Perth, 30 maggio - 2 giugno 2027; call da verificare",
+      "typicalWindow": "ISCRAM 2027 a Perth, 6–9 giugno 2027 (date aggiornate); call specifica da verificare",
       "deadline": null,
-      "location": "Rotante",
+      "location": "Perth, Australia",
       "url": "https://iscram.org/",
-      "notes": "Possibile sede del paper C (artefatto e protocollo), solo con i risultati del replay dell'Anno 2. Date verificate il 12/10/2026 su iscram.org."
+      "notes": "Possibile sede del paper C (artefatto e protocollo) con i risultati del replay dell'Anno 2."
     },
     {
       "id": "egu",
@@ -51,11 +51,11 @@
       "themes": [
         "rischio"
       ],
-      "typicalWindow": "Assemblea 2027: Vienna, 4-9 aprile 2027; scadenza degli abstract non ancora pubblicata (nel 2026 era il 15 gennaio)",
-      "deadline": null,
+      "typicalWindow": "Assemblea 2027: Vienna (e online), 4–9 aprile 2027; scadenza abstract 12 gennaio 2027 (13:00 CET)",
+      "deadline": "2027-01-12",
       "location": "Vienna, Austria",
       "url": "https://meetingorganizer.copernicus.org/EGU27",
-      "notes": "Prima sede del paper A della tesi (pericolo sismico e vulcanico dei nodi critici); abstract da preparare a novembre 2026 con le tutor. Verificato il 12/10/2026 sulla pagina EGU27."
+      "notes": "Prima sede del paper A della tesi (pericolo sismico e vulcanico dei nodi critici); APC abstract €50 (richiede membership EGU 2027 attiva)."
     },
     {
       "id": "agu",
@@ -90,11 +90,11 @@
       "themes": [
         "metodo"
       ],
-      "typicalWindow": "Doctoral Consortium di solito con scadenza a marzo; date 2027 da verificare",
-      "deadline": null,
-      "location": "Rotante",
-      "url": "https://desrist.org/",
-      "notes": "Sede per presentare l'impianto design science della tesi senza risultati sperimentali (paper C). Data da verificare sul sito ufficiale."
+      "typicalWindow": "DESRIST 2027 a Chicago (15–17 giugno 2027): Full/RIP 31 gennaio 2027, Prototype 14 febbraio 2027, Doctoral Consortium 7 marzo 2027",
+      "deadline": "2027-03-07",
+      "location": "Chicago, USA",
+      "url": "https://desrist2027.com/",
+      "notes": "Sede per l'impianto Design Science della tesi; scadenze 2027 verificate l'8/12/2026."
     },
     {
       "id": "wco-picard",
@@ -104,11 +104,11 @@
         "dogane",
         "commercio"
       ],
-      "typicalWindow": "Call for papers di solito in primavera; conferenza in autunno; date 2027 da verificare",
+      "typicalWindow": "Call for papers in primavera; World Customs Journal riapre alle pre-submission enquiry dal 5 aprile 2027",
       "deadline": null,
       "location": "Rotante",
       "url": "https://www.wcoomd.org/",
-      "notes": "Sede del paper B (costrutto di vulnerabilità doganale), con dati pubblici e previa verifica delle autorizzazioni interne ADM. Pagina della call e date da verificare sul sito WCO."
+      "notes": "Sede del paper B (vulnerabilità doganale e nuovo CDU Reg. 2026/2108), con dati pubblici e previa verifica interna ADM. WCJ passa al modello pre-submission/invito dal 5/4/2027."
     }
   ]
 }

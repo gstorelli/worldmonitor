@@ -87,8 +87,14 @@ describe('OSINT goods: C (customs channels as of now)', () => {
     assert.deepEqual(l.measures, []);
   });
 
+  it('treats dated in-riesame measures as active under expiry review', () => {
+    const l = customsLayer({ entries: [entry({ statusCode: 'in-riesame' })] }, '9999', at('2026-11-13'));
+    assert.equal(l.provenance, 'registry');
+    assert.equal(l.c, 2 / 3);
+  });
+
   it('is not computable when no measure is listed', () => {
-    for (const reg of [null, { entries: [] }, { entries: [entry({ statusCode: 'in-riesame' })] }, { entries: [entry({ expiresOn: '2026-01-01' })] }]) {
+    for (const reg of [null, { entries: [] }, { entries: [entry({ statusCode: 'da-verificare' })] }, { entries: [entry({ expiresOn: '2026-01-01' })] }]) {
       const l = customsLayer(reg, '9999', at('2026-11-13'));
       assert.equal(l.provenance, 'none');
       assert.equal(l.channels, null);
