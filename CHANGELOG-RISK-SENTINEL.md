@@ -6,6 +6,10 @@ Ogni merge su `main` ripubblica la produzione (`risksentinel.opencyber.org`). Ch
 
 Formato di ogni voce: numero della PR, cosa cambia per chi usa il portale, eventuale azione sul server dopo il merge.
 
+## 8 dicembre 2026
+
+- **#97**: completati i canali di falsa dichiarazione (`origin`, `classification`) per tutte le misure modulatrici in `data/policy-registry.json`, sbloccando il calcolo dello strato C dal registro datato per 7 beni su 8 (il rame HS 7403 resta non calcolabile). Verificati sui testi ufficiali il Reg. (UE) 2024/1652 (cereali RU/BY, dal 1/7/2024), il Reg. (UE) 2022/433 (dazi compensativi inox, in riesame), il Reg. (UE) 2026/2108 (nuovo CDU/EUCA), il D.Lgs. 141/2024 (abrogazione TULD) e le scadenze delle misure emergenziali 2022. Le misure `in-riesame` contano ora in C (mantenendo il badge distinto in Policy); consolidati i modulatori duplicati e i dati Comext 2025 del nichel in `thesis-model.ts`; aggiornate le scadenze 2027 in Research (`calls.json`), assegnati gli strati multipli in `research-layer-overrides.json` e rigenerati bibliografia e grafo delle citazioni.
+
 ## 13 novembre 2026
 
 - **#96**: registro di Policy, date verificate sui testi ufficiali (EUR-Lex, Gazzetta UE, relazione del panel WTO) per sei misure: CELEX, entrata in vigore, origini e codici NC dove il testo li indica, con una nota che cita l'articolo o l'avviso. L'antidumping UE sull'inox (Reg. di esecuzione 2021/2012) non scade il 19/11/2026: il riesame in previsione della scadenza è stato aperto il 15/9/2026 (GU C/2026/4857) e la misura resta in vigore fino all'esito (Reg. 2016/1036, art. 11, par. 2).

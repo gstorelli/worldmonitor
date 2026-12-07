@@ -11,14 +11,14 @@ export default {
     "lr"
   ],
   "counts": {
-    "citedKeys": 92,
-    "bibKeys": 94,
-    "uncited": 2,
+    "citedKeys": 95,
+    "bibKeys": 96,
+    "uncited": 1,
     "missing": 0,
-    "placeholders": 38,
+    "placeholders": 35,
     "byDoc": {
       "ch01": {
-        "citedKeys": 54,
+        "citedKeys": 55,
         "placeholders": 7
       },
       "ch02": {
@@ -26,12 +26,12 @@ export default {
         "placeholders": 6
       },
       "ch03": {
-        "citedKeys": 69,
-        "placeholders": 17
+        "citedKeys": 71,
+        "placeholders": 15
       },
       "lr": {
-        "citedKeys": 49,
-        "placeholders": 8
+        "citedKeys": 60,
+        "placeholders": 7
       }
     }
   },
@@ -132,6 +132,10 @@ export default {
       {
         "doc": "ch03",
         "section": "3.6.9"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "bird_updated_2003": [
@@ -200,6 +204,10 @@ export default {
       {
         "doc": "ch03",
         "section": "3.6.6"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "choi_geochemical_2021": [
@@ -274,12 +282,6 @@ export default {
       {
         "doc": "ch03",
         "section": "3.6.5"
-      }
-    ],
-    "council_cereals_2024": [
-      {
-        "doc": "ch03",
-        "section": "3.3"
       }
     ],
     "crma_2024": [
@@ -676,6 +678,10 @@ export default {
       {
         "doc": "ch03",
         "section": "3.6.3"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "gdacs_2026": [
@@ -1044,6 +1050,10 @@ export default {
       {
         "doc": "ch03",
         "section": "3.6.3"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "mai_customs_2021": [
@@ -1104,6 +1114,10 @@ export default {
       {
         "doc": "ch03",
         "section": "3.6.2"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "natural_earth": [
@@ -1128,6 +1142,10 @@ export default {
       {
         "doc": "ch03",
         "section": "3.6.1"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "nhc_gis_2026": [
@@ -1402,6 +1420,18 @@ export default {
         "section": "3.4"
       }
     ],
+    "reg_2022_433": [
+      {
+        "doc": "ch03",
+        "section": "3.3"
+      }
+    ],
+    "reg_2024_1652": [
+      {
+        "doc": "ch03",
+        "section": "3.3"
+      }
+    ],
     "reg_2025_1227": [
       {
         "doc": "ch03",
@@ -1420,10 +1450,26 @@ export default {
         "section": "3.3"
       }
     ],
+    "reg_2026_2108": [
+      {
+        "doc": "ch01",
+        "section": "1.5"
+      }
+    ],
     "reg_833_consolidated_2026": [
       {
         "doc": "ch03",
         "section": "3.3"
+      }
+    ],
+    "rougier_global_2018": [
+      {
+        "doc": "ch03",
+        "section": "3.6.6"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "saisana_uncertainty_2005": [
@@ -1806,6 +1852,10 @@ export default {
       {
         "doc": "ch03",
         "section": "3.6.3"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "varas_strengthening_2021": [
@@ -2010,6 +2060,10 @@ export default {
       {
         "doc": "ch03",
         "section": "S3.4"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "white_multi_2025": [
@@ -2078,6 +2132,10 @@ export default {
       {
         "doc": "ch03",
         "section": "3.6.2"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "woessner_wiemer_2005": [
@@ -2096,6 +2154,10 @@ export default {
       {
         "doc": "ch03",
         "section": "3.6.2"
+      },
+      {
+        "doc": "lr",
+        "section": "4.3"
       }
     ],
     "wood_neumann_1931": [
@@ -2202,8 +2264,7 @@ export default {
     ]
   },
   "uncited": [
-    "klgates_16th_2025",
-    "reedsmith_lng_2024"
+    "dlgs_141_2024"
   ],
   "missing": [],
   "placeholders": [
@@ -2307,12 +2368,6 @@ export default {
       "doc": "ch03",
       "section": "3.3",
       "kind": "PHverify",
-      "code": "P3-21"
-    },
-    {
-      "doc": "ch03",
-      "section": "3.3",
-      "kind": "PHverify",
       "code": "P3-13"
     },
     {
@@ -2338,12 +2393,6 @@ export default {
       "section": "3.6.4",
       "kind": "PHverify",
       "code": "P3-20"
-    },
-    {
-      "doc": "ch03",
-      "section": "3.6.6",
-      "kind": "PHsource",
-      "code": "P3-03"
     },
     {
       "doc": "ch03",
@@ -2404,12 +2453,6 @@ export default {
       "section": "4.3",
       "kind": "PHsource",
       "code": "LR-03"
-    },
-    {
-      "doc": "lr",
-      "section": "4.3",
-      "kind": "PHverify",
-      "code": "LR-08"
     },
     {
       "doc": "lr",

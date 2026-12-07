@@ -169,12 +169,6 @@ export const STRATEGIC_GOODS: readonly StrategicGood[] = [
       },
     ],
     modulators: [
-      {
-        text: { it: 'Sanzioni alla Russia: voci HS 8542 prioritarie contro l’aggiramento (origine, duplice uso)', en: 'Russia sanctions: HS 8542 prioritised against circumvention (origin, dual use)' },
-        source: 'European Commission, 2024',
-        url: 'https://finance.ec.europa.eu/publications/list-common-high-priority-items_en',
-        status: 'verified',
-      },
       todo('Dazio convenzionale UE: da verificare in TARIC (atteso 0%, accordo ITA)', 'EU conventional duty: to be checked in TARIC (expected 0%, ITA agreement)'),
     ],
     nodes: ['hsinchu', 'tainan'],
@@ -195,17 +189,16 @@ export const STRATEGIC_GOODS: readonly StrategicGood[] = [
   {
     hs: '7502',
     label: { it: 'Nichel greggio', en: 'Unwrought nickel' },
-    detail: { it: 'da valutare i prodotti intermedi (ferronichel, matte)', en: 'intermediate products (ferronickel, matte) to be assessed' },
+    detail: { it: 'filiera: ferronichel (7202.60) su Morowali/Weda Bay; intermedi (7501) 89,3% Russia', en: 'value chain: ferronickel (7202.60) for Morowali/Weda Bay; intermediates (7501) 89.3% Russia' },
     criticality: [
       { text: { it: 'Nichel di grado batteria: materia prima strategica e critica (CRMA)', en: 'Battery-grade nickel: strategic and critical raw material (CRMA)' }, source: CRMA, url: CRMA_URL, status: 'verified' },
     ],
     supply: [
       { text: { it: 'Indonesia: 2,6 dei 3,9 Mt di nichel prodotti nel mondo nel 2025', en: 'Indonesia: 2.6 of the 3.9 Mt of nickel produced worldwide in 2025' }, source: USGS_MCS, url: USGS_MCS_URL, status: 'verified' },
+      { text: { it: 'Comext UE27 2025: Indonesia 0,6% su 7502, 15,5% su ferronichel (7202.60); Russia 89,3% su intermedi (7501); via indiretta (inox/batterie) dichiarata come limite', en: 'EU27 Comext 2025: Indonesia 0.6% on 7502, 15.5% on ferronickel (7202.60); Russia 89.3% on intermediates (7501); indirect route (stainless steel/batteries) declared as limitation' }, source: 'Eurostat Comext DS-045409 (2025)', status: 'verified' },
     ],
     modulators: [
       { text: { it: 'Indonesia: divieto di export del minerale di nichel dal 1° gennaio 2020', en: 'Indonesia: nickel ore export ban since 1 January 2020' }, source: 'Al Jazeera, 2/9/2019', status: 'verified' },
-      { text: { it: 'WTO DS592 (ricorso UE): il panel ha giudicato il divieto contrario alle regole (30/11/2022); appello dell’Indonesia', en: 'WTO DS592 (EU complaint): panel found the ban inconsistent (30/11/2022); appealed by Indonesia' }, source: 'WTO DS592', url: 'https://www.wto.org/english/tratop_e/dispu_e/cases_e/ds592_e.htm', status: 'verified' },
-      { text: { it: 'Antidumping UE sull’acciaio inox laminato a freddo da India e Indonesia (prodotto a valle)', en: 'EU anti-dumping on cold-rolled stainless steel from India and Indonesia (downstream product)' }, source: 'Reg. di esecuzione (UE) 2021/2012', status: 'verified' },
     ],
     nodes: ['morowali', 'weda-bay'],
   },
@@ -249,7 +242,8 @@ export const STRATEGIC_GOODS: readonly StrategicGood[] = [
       { text: { it: 'Porto di Bari, gen–set 2025: rinfuse solide oltre 1,7 Mt (+30%), trainate dai cereali (+40%)', en: 'Port of Bari, Jan–Sep 2025: solid bulk above 1.7 Mt (+30%), driven by cereals (+40%)' }, source: ADSP, url: ADSP_URL, status: 'verified' },
       todo('Flussi dell’Ufficio di Bari per HS e origine: dato ADM (Anno 3)', 'Bari office flows by HS and origin: ADM data (Year 3)'),
     ],
-    modulators: [todo('Misure in vigore: da censire', 'Measures in force: to be listed')],
+    // Measures in force: read from data/policy-registry.json (verified register entries, StrategicGoodsPanel).
+    modulators: [],
     nodes: [],
     pilot: true,
   },

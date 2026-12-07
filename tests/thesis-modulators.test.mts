@@ -51,23 +51,17 @@ describe('thesis-model placeholders vs the policy register', () => {
     }
   });
 
-  it('keeps the wheat placeholder while its register entry is not verified', () => {
+  it('confirms wheat 1001 is now covered by the verified register entry (Reg. 2024/1652)', () => {
     const wheat = STRATEGIC_GOODS.find((g) => g.hs === '1001')!;
-    assert.ok(wheat.modulators.some(isCensusPlaceholder));
-    assert.ok(registryModulatorsFor(registry, '1001').every((e: { statusCode: string }) => e.statusCode !== 'verificata'));
+    assert.equal(wheat.modulators.some(isCensusPlaceholder), false);
+    assert.ok(registryModulatorsFor(registry, '1001').some((e: { id: string; statusCode: string }) => e.id === 'eu-cereali-russi-2024' && e.statusCode === 'verificata'));
   });
 });
 
-describe('hand-written modulators that duplicate the register (to consolidate later)', () => {
-  // Listed, not resolved: a later decision says which copy stays.
-  // Update this list deliberately when thesis-model.ts or the register changes.
-  it('lists the known duplicates', () => {
+describe('hand-written modulators do not duplicate the register', () => {
+  it('has zero duplicates after Sprint 1 consolidation', () => {
     const dups = handFactDuplicates(STRATEGIC_GOODS, registry).map((d) => `${d.hs} ${d.entryId} ${d.match} ${d.sameGood ? 'same-good' : 'other-goods'}`);
-    assert.deepEqual(dups, [
-      '8542 eu-chpl-2024 url same-good',
-      '7502 wto-ds592-nichel-indonesia url same-good',
-      '7502 eu-reg-2021-2012-inox reference other-goods',
-    ]);
+    assert.deepEqual(dups, []);
   });
 
   it('matches URLs regardless of scheme and trailing slash', () => {

@@ -36,8 +36,10 @@ describe('customsAsOf (dated Policy register)', () => {
     assert.equal(customsAsOf(reg(entry({ expiresOn: null })), '9999', at('2040-01-01')).provenance, 'registry');
   });
 
-  it('never counts a measure under review or not yet verified', () => {
-    assert.equal(customsAsOf(reg(entry({ statusCode: 'in-riesame' })), '9999', at('2025-06-01')).provenance, 'none');
+  it('never counts a measure not yet verified or framework entries, while keeping in-riesame active', () => {
+    const rev = customsAsOf(reg(entry({ statusCode: 'in-riesame' })), '9999', at('2025-06-01'));
+    assert.equal(rev.provenance, 'registry');
+    assert.equal(rev.measures[0]?.statusCode, 'in-riesame');
     assert.equal(customsAsOf(reg(entry({ statusCode: 'da-verificare' })), '9999', at('2025-06-01')).provenance, 'none');
     assert.equal(customsAsOf(reg(entry({ role: 'quadro' })), '9999', at('2025-06-01')).provenance, 'none');
   });
@@ -107,14 +109,13 @@ describe('customsAsOf (dated Policy register)', () => {
     assert.deepEqual(r.channels, ['value']);
   });
 
-  it('on today\'s register (channels not yet assigned) yields only fallback or none', () => {
-    // Holds while no register entry has channels assigned (state of 13/11/2026).
-    if (registry.entries.some((e) => e.channels !== null)) return;
-    const now = at('2026-11-13');
-    for (const hs of ['8542', '7502', '7601', '2709', '2711', '3105']) {
+  it('on the Sprint 1 register (channels assigned) yields registry for 7 goods and none for copper', () => {
+    const now = at('2026-12-08');
+    for (const hs of ['8542', '7502', '7601', '2709', '2711', '1001', '3105']) {
       const r = customsAsOf(registry, hs, now);
-      const expected = GOOD_CHANNELS.some((g) => g.hs === hs) ? 'fallback' : 'none';
-      assert.equal(r.provenance, expected, hs);
+      assert.equal(r.provenance, 'registry', hs);
+      assert.deepEqual(r.channels, ['origin', 'classification'], hs);
     }
+    assert.equal(customsAsOf(registry, '7403', now).provenance, 'none');
   });
 });
