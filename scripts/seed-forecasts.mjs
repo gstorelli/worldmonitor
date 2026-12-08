@@ -18062,6 +18062,13 @@ return 'WRITTEN'
  * @param {number} ttlSeconds
  * @returns {Promise<string>}
  */
+function isEvalBlockedError(errOrRes) {
+  const msg = typeof errOrRes === 'string'
+    ? errOrRes
+    : errOrRes?.error || errOrRes?.message || '';
+  return /Command not allowed:\s*(EVAL|EVALSHA|SCRIPT)\b/i.test(String(msg));
+}
+
 async function redisAtomicWriteIfNewer(url, token, key, payload, ttlSeconds) {
   // ── Test path ────────────────────────────────────────────────────────────────
   if (_testRedisStore) {
@@ -18072,15 +18079,25 @@ async function redisAtomicWriteIfNewer(url, token, key, payload, ttlSeconds) {
     _testRedisStore[key] = JSON.parse(JSON.stringify(payload));
     return 'WRITTEN';
   }
-  // ── Production path: Lua EVAL ────────────────────────────────────────────────
-  const result = await redisCommand(url, token, [
-    'EVAL', _REDIS_WRITE_IF_NEWER_LUA, '1',
-    key,
-    String(typeof payload.generatedAt === 'number' ? payload.generatedAt : 0),
-    JSON.stringify(payload),
-    String(ttlSeconds),
-  ]);
-  return result?.result ?? 'WRITTEN';
+  // ── Production path: Lua EVAL (fallback to GET+SET when proxy blocks EVAL) ──
+  try {
+    const result = await redisCommand(url, token, [
+      'EVAL', _REDIS_WRITE_IF_NEWER_LUA, '1',
+      key,
+      String(typeof payload.generatedAt === 'number' ? payload.generatedAt : 0),
+      JSON.stringify(payload),
+      String(ttlSeconds),
+    ]);
+    if (!isEvalBlockedError(result)) return result?.result ?? 'WRITTEN';
+  } catch (err) {
+    if (!isEvalBlockedError(err)) throw err;
+  }
+  const existing = await redisGet(url, token, key);
+  const existingTs = typeof existing?.generatedAt === 'number' ? existing.generatedAt : 0;
+  const runTs = typeof payload.generatedAt === 'number' ? payload.generatedAt : 0;
+  if (runTs > 0 && existingTs > runTs) return `${REDIS_WRITE_IF_NEWER_SKIPPED_PREFIX}${existingTs}`;
+  await redisSet(url, token, key, payload, ttlSeconds);
+  return 'WRITTEN';
 }
 
 /**
@@ -18165,15 +18182,26 @@ async function redisCompleteSimulationTaskIfOwned(url, token, runId, workerId) {
     delete _testRedisStore[lockKey];
     return SIM_TASK_COMPLETE_STATUS_COMPLETED;
   }
-  const result = await redisCommand(url, token, [
-    'EVAL', _SIM_TASK_COMPLETE_LUA, '3',
-    SIMULATION_TASK_QUEUE_KEY,
-    taskKey,
-    lockKey,
-    workerId,
-    runId,
-  ]);
-  return String(result?.result || SIM_TASK_COMPLETE_STATUS_COMPLETED);
+  try {
+    const result = await redisCommand(url, token, [
+      'EVAL', _SIM_TASK_COMPLETE_LUA, '3',
+      SIMULATION_TASK_QUEUE_KEY,
+      taskKey,
+      lockKey,
+      workerId,
+      runId,
+    ]);
+    if (!isEvalBlockedError(result)) return String(result?.result || SIM_TASK_COMPLETE_STATUS_COMPLETED);
+  } catch (err) {
+    if (!isEvalBlockedError(err)) throw err;
+  }
+  const got = await redisCommand(url, token, ['GET', lockKey]);
+  if (!got?.result) return SIM_LOCK_STATUS_EXPIRED;
+  if (got.result !== workerId) return SIM_LOCK_STATUS_OWNED_BY_OTHER;
+  await redisCommand(url, token, ['ZREM', SIMULATION_TASK_QUEUE_KEY, runId]);
+  await redisDel(url, token, taskKey);
+  await redisDel(url, token, lockKey);
+  return SIM_TASK_COMPLETE_STATUS_COMPLETED;
 }
 
 function logSimulationTaskCleanupStatus(runId, workerId, status) {
@@ -18223,12 +18251,21 @@ async function redisCompareAndDeleteSimulationLock(url, token, lockKey, workerId
     delete _testRedisStore[lockKey];
     return SIM_LOCK_STATUS_DELETED;
   }
-  const result = await redisCommand(url, token, [
-    'EVAL', _SIM_LOCK_RELEASE_LUA, '1',
-    lockKey,
-    workerId,
-  ]);
-  return String(result?.result || SIM_LOCK_STATUS_EXPIRED);
+  try {
+    const result = await redisCommand(url, token, [
+      'EVAL', _SIM_LOCK_RELEASE_LUA, '1',
+      lockKey,
+      workerId,
+    ]);
+    if (!isEvalBlockedError(result)) return String(result?.result || SIM_LOCK_STATUS_EXPIRED);
+  } catch (err) {
+    if (!isEvalBlockedError(err)) throw err;
+  }
+  const got = await redisCommand(url, token, ['GET', lockKey]);
+  if (!got?.result) return SIM_LOCK_STATUS_EXPIRED;
+  if (got.result !== workerId) return SIM_LOCK_STATUS_OWNED_BY_OTHER;
+  await redisDel(url, token, lockKey);
+  return SIM_LOCK_STATUS_DELETED;
 }
 
 /**
@@ -18247,13 +18284,22 @@ async function redisCompareAndExpireSimulationLock(url, token, lockKey, workerId
   if (_testRedisStore) {
     return simulationLockStatusFromTestStore(lockKey, workerId, SIM_LOCK_STATUS_EXTENDED);
   }
-  const result = await redisCommand(url, token, [
-    'EVAL', _SIM_LOCK_EXPIRE_LUA, '1',
-    lockKey,
-    workerId,
-    String(ttl),
-  ]);
-  return String(result?.result || SIM_LOCK_STATUS_EXPIRED);
+  try {
+    const result = await redisCommand(url, token, [
+      'EVAL', _SIM_LOCK_EXPIRE_LUA, '1',
+      lockKey,
+      workerId,
+      String(ttl),
+    ]);
+    if (!isEvalBlockedError(result)) return String(result?.result || SIM_LOCK_STATUS_EXPIRED);
+  } catch (err) {
+    if (!isEvalBlockedError(err)) throw err;
+  }
+  const got = await redisCommand(url, token, ['GET', lockKey]);
+  if (!got?.result) return SIM_LOCK_STATUS_EXPIRED;
+  if (got.result !== workerId) return SIM_LOCK_STATUS_OWNED_BY_OTHER;
+  await redisCommand(url, token, ['EXPIRE', lockKey, String(ttl)]);
+  return SIM_LOCK_STATUS_EXTENDED;
 }
 
 // Lua script for atomic compare-and-swap patch of the canonical forecast key.
@@ -18372,15 +18418,49 @@ async function redisAtomicPatchSimDecorations(url, token, canonicalKey, byForeca
     }
     return `PATCHED:${patched}`;
   }
-  // ── Production path: Lua EVAL (atomic) ───────────────────────────────────────
-  const result = await redisCommand(url, token, [
-    'EVAL', _SIM_PATCH_LUA, '1',
-    canonicalKey,
-    String(typeof runGeneratedAt === 'number' ? runGeneratedAt : 0),
-    JSON.stringify(byForecastId),
-    String(ttlSeconds),
-  ]);
-  return result?.result ?? 'MISSING';
+  // ── Production path: Lua EVAL (fallback to GET+SET when proxy blocks EVAL) ──
+  try {
+    const result = await redisCommand(url, token, [
+      'EVAL', _SIM_PATCH_LUA, '1',
+      canonicalKey,
+      String(typeof runGeneratedAt === 'number' ? runGeneratedAt : 0),
+      JSON.stringify(byForecastId),
+      String(ttlSeconds),
+    ]);
+    if (!isEvalBlockedError(result)) return result?.result ?? 'MISSING';
+  } catch (err) {
+    if (!isEvalBlockedError(err)) throw err;
+  }
+  const got = await redisCommand(url, token, ['GET', canonicalKey]);
+  if (!got?.result || typeof got.result !== 'string') return 'MISSING';
+  let published;
+  try { published = JSON.parse(got.result); } catch { return 'MISSING'; }
+  if (!published || typeof published !== 'object') return 'MISSING';
+  const enveloped = !!published._seed && typeof published._seed === 'object' && !Array.isArray(published._seed)
+    && typeof published.data === 'object' && published.data !== null && !Array.isArray(published.data);
+  const inner = enveloped ? published.data : published;
+  if (!Array.isArray(inner?.predictions)) return 'MISSING';
+  const runTs = typeof runGeneratedAt === 'number' ? runGeneratedAt : 0;
+  const pubTs = typeof inner.generatedAt === 'number' ? inner.generatedAt : 0;
+  if (runTs > 0 && pubTs > runTs) return `SKIPPED:${pubTs}`;
+  let patched = 0;
+  for (const pred of inner.predictions) {
+    const dec = byForecastId[pred.id];
+    const newAdj = dec ? Number(dec.simulationAdjustment || 0) : 0;
+    const newConf = dec ? Number(dec.simPathConfidence ?? 0) : 0;
+    const newDem = dec ? !!dec.demotedBySimulation : false;
+    if (pred.simulationAdjustment !== newAdj || pred.simPathConfidence !== newConf || pred.demotedBySimulation !== newDem) {
+      pred.simulationAdjustment = newAdj;
+      pred.simPathConfidence = newConf;
+      pred.demotedBySimulation = newDem;
+      patched++;
+    }
+  }
+  if (patched === 0) return 'UNCHANGED';
+  const nextPayload = enveloped ? { ...published, data: inner } : inner;
+  const ttl = Number.isFinite(Number(ttlSeconds)) ? Math.max(1, Math.floor(Number(ttlSeconds))) : 21600;
+  await redisCommand(url, token, ['SET', canonicalKey, JSON.stringify(nextPayload), 'EX', String(ttl)]);
+  return `PATCHED:${patched}`;
 }
 
 /**

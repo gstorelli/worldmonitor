@@ -1637,7 +1637,7 @@
         "footer": "Fonte: {{quake}} ({{days}} giorni, {{count}} terremoti M≥4,5 nel mondo) + {{natural}} eventi GDACS/EONET. Raggio {{radius}} km (ipotesi di lavoro).",
         "sequences": "Sequenze",
         "sequenceOf": "Sequenza di {{count}} eventi",
-        "sequencesTooltip": "Una riga per sequenza: repliche e scosse precedenti raggruppate con le finestre di Gardner-Knopoff, come nel Cap. 3. Provvisorio, in attesa del parere della tutor."
+        "sequencesTooltip": "Una riga per sequenza: repliche e scosse precedenti raggruppate con le finestre di Gardner-Knopoff, come nel Cap. 3."
       },
       "goods": {
         "infoTooltip": "<strong>Beni strategici</strong><br>Codici HS di dettaglio, criticità UE (CRMA o metodo della Commissione), evidenze di vulnerabilità di fornitura e modulatori in vigore. ✓ = verificato con fonte; ◌ = ancora da fare.",

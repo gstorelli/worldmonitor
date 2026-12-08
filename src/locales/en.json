@@ -1806,7 +1806,7 @@
         "footer": "Source: {{quake}} ({{days}} days, {{count}} earthquakes M≥4.5 worldwide) + {{natural}} GDACS/EONET events. Radius {{radius}} km (working hypothesis).",
         "sequences": "Sequences",
         "sequenceOf": "Sequence of {{count}} events",
-        "sequencesTooltip": "One row per sequence: aftershocks and foreshocks grouped with the Gardner-Knopoff windows, as in Chapter 3. Provisional, pending the supervisor."
+        "sequencesTooltip": "One row per sequence: aftershocks and foreshocks grouped with the Gardner-Knopoff windows, as in Chapter 3."
       },
       "goods": {
         "infoTooltip": "<strong>Strategic goods</strong><br>Detailed HS codes, EU criticality (CRMA or Commission method), supply-vulnerability evidence and modulators in force. ✓ = verified with source; ◌ = still to be done.",

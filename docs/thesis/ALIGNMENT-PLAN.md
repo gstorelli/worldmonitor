@@ -1,6 +1,8 @@
 # Piano di allineamento della piattaforma al modello della tesi
 
-*8 ottobre 2026 · riferito al commit `7679177` di `gstorelli/worldmonitor`*
+*8 dicembre 2026 — aggiornamento post-Risk Sentinel 3.0 / Sprint 1 (stato originale: 8 ottobre 2026)*
+
+> **Stato di avanzamento (8/12/2026):** le Fasi 0–5 e 7 previste da questo piano sono state **completate** tra ottobre e dicembre 2026 (confluite in Risk Sentinel 3.0, PR #4–#97). Il modello v0 basato su GDELT e n8n 01 non è più attivo; la vista predefinita (`?app=thesis`) usa il registro unico dei 12 nodi, gli inneschi misurati EMSC/USGS + GDACS con intensità attesa (Allen et al. 2012, solo `Mw`) e sequenze Gardner-Knopoff, la vulnerabilità di fornitura HHI/quota da Comext, il registro datato Policy v3 per lo strato C (`customs-registry.ts`), e il motore puro `src/services/thesis/engine.ts` pronto per il replay retrospettivo della Fase 6 (`research/replay/protocol.yaml` v0.2). Il passo successivo è il congelamento del protocollo (`protocollo-anno2-v1`), l'esecuzione del replay 2019–2024 + GSA e l'evoluzione verso Risk Sentinel 4.0 (nucleo disaccoppiato `rs-core`, ShakeMap, divario speculare Comext, agenti vincolati alle prove).
 
 Questo piano porta il codice di Risk Sentinel dal motore attuale (v0: parole chiave su GDELT) al modello a sei strati della tesi. Le fasi vanno eseguite in ordine. Ogni fase è un **branch separato con una pull request**: ogni push su `main` ricostruisce la produzione (vedi `AGENTS.md`), quindi niente lavoro sperimentale direttamente su `main`.
 

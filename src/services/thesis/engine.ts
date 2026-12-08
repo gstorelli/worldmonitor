@@ -23,7 +23,7 @@
  */
 import { NODE_ORIGINS, type ThesisNode } from '@/config/thesis-model';
 import { nodeThreshold, PROTOCOL_V0_1, type EngineParams } from '@/config/thesis-protocol';
-import { expectedIntensityAt, haversineKm, type TriggerEvent } from './risk-chain';
+import { expectedIntensityAt, haversineKm, isMomentMagnitude, type TriggerEvent } from './risk-chain';
 
 // ------------------------------------------------------------------ parameters
 
@@ -130,8 +130,9 @@ export function hazardOfSequence(
     if (e.kind === 'earthquake') {
       const i = expectedIntensityAt(e, d);
       if (typeof i !== 'number') continue;
-      const term = { h: intensityToUnit(i, p), intensity: i, eventId: e.id, distanceKm: d, gate: i >= threshold };
-      if (!best || (best.intensity ?? -Infinity) < i) best = term;
+      const gate = isMomentMagnitude(e.magnitudeType) && i >= threshold;
+      const term = { h: intensityToUnit(i, p), intensity: i, eventId: e.id, distanceKm: d, gate };
+      if (!best || (term.gate && !best.gate) || (term.gate === best.gate && (best.intensity ?? -Infinity) < i)) best = term;
     } else {
       const level = e.alertLevel ?? 'green';
       const h = p.gdacsToUnit[level];

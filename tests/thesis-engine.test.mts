@@ -59,6 +59,15 @@ describe('thesis engine: layers', () => {
     assert.equal(hz.gate, true);
   });
 
+  it('keeps gate false for non-Mw earthquakes even above intensity threshold (#143)', () => {
+    const hs = node('hsinchu');
+    const mbEvent: TriggerEvent = { ...quake('mb-close', 6.1, hs.lat + 0.1, hs.lon, 0, 'EMSC', 10), magnitudeType: 'mb' };
+    const [seq] = sequencesGardnerKnopoff([mbEvent]);
+    const hz = hazardOfSequence(hs, seq)!;
+    assert.ok((hz.intensity ?? 0) >= 5);
+    assert.equal(hz.gate, false);
+  });
+
   it('computes origin share and supplier HHI on extra-EU totals', () => {
     assert.equal(originShare(imports, ['TW']), 0.2);
     assert.ok(Math.abs(supplierHhi(imports)! - (0.04 + 0.04 + 0.01)) < 1e-12);

@@ -25,7 +25,7 @@ type Filter = 'all' | 'sig' | 'seq';
  */
 export class TriggerMonitorPanel extends Panel {
   private snapshot: ThesisSnapshot | null = null;
-  private filter: Filter = 'all';
+  private filter: Filter = 'seq';
   private timer: ReturnType<typeof setInterval> | null = null;
   private unsubscribe: (() => void) | null = null;
   private onEventClick?: (lat: number, lon: number) => void;
@@ -138,9 +138,9 @@ export class TriggerMonitorPanel extends Panel {
     this.setContent(`
       <div class="thesis-panel">
         <div class="thesis-filters">
-          <button type="button" class="thesis-filter${this.filter === 'all' ? ' active' : ''}" data-filter="all">${escapeHtml(t('components.thesis.triggers.all'))}</button>
-          <button type="button" class="thesis-filter${this.filter === 'sig' ? ' active' : ''}" data-filter="sig">${escapeHtml(t('components.thesis.triggers.significant'))}</button>
           <button type="button" class="thesis-filter${this.filter === 'seq' ? ' active' : ''}" data-filter="seq" title="${escapeHtml(t('components.thesis.triggers.sequencesTooltip'))}">${escapeHtml(t('components.thesis.triggers.sequences'))}</button>
+          <button type="button" class="thesis-filter${this.filter === 'sig' ? ' active' : ''}" data-filter="sig">${escapeHtml(t('components.thesis.triggers.significant'))}</button>
+          <button type="button" class="thesis-filter${this.filter === 'all' ? ' active' : ''}" data-filter="all">${escapeHtml(t('components.thesis.triggers.all'))}</button>
         </div>
         <table class="thesis-table">
           <thead><tr>
