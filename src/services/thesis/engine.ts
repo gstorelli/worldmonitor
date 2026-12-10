@@ -21,19 +21,19 @@
  * the Year-2 REFERENCE whose flaw the replay documents, computed only for the
  * comparison. The platform never shows R0 as a risk; only F1 and F2 comply.
  */
-import { NODE_ORIGINS, type ThesisNode } from '@/config/thesis-model';
-import { nodeThreshold, PROTOCOL_V0_1, type EngineParams } from '@/config/thesis-protocol';
+import { NODE_ORIGINS, STRAIT_CORRIDOR_EXPOSURE, type ThesisNode } from '@/config/thesis-model';
+import { nodeActiveDays, nodeThreshold, PROTOCOL_V0_1, PROTOCOL_V1_0, type EngineParams } from '@/config/thesis-protocol';
 import { expectedIntensityAt, haversineKm, isMomentMagnitude, type TriggerEvent } from './risk-chain';
 
 // ------------------------------------------------------------------ parameters
 
 // Moved to src/config/thesis-protocol.ts (single source); re-exported for compatibility.
-export { PROTOCOL_V0_1, type EngineParams } from '@/config/thesis-protocol';
+export { PROTOCOL_V0_1, PROTOCOL_V1_0, nodeActiveDays, type EngineParams } from '@/config/thesis-protocol';
 
 // ------------------------------------------------------------------ registry
 
 // NODE_ORIGINS moved to src/config/thesis-model.ts (single source); re-exported for compatibility.
-export { NODE_ORIGINS } from '@/config/thesis-model';
+export { NODE_ORIGINS, STRAIT_CORRIDOR_EXPOSURE } from '@/config/thesis-model';
 
 // ------------------------------------------------------------------ sequences
 
@@ -229,6 +229,11 @@ export interface AssessInputs {
   imports: PartnerImports | null;
   customs: CustomsAsOf | null;
   params?: EngineParams;
+  /**
+   * How maritime straits are evaluated (#175): `strict` (default) leaves
+   * link/origins null ("not computable"); `corridor` uses STRAIT_CORRIDOR_EXPOSURE.
+   */
+  straitCorridorMode?: 'strict' | 'corridor';
 }
 
 /** Events available at time t (as-of): origin time plus the catalogue latency. */
@@ -253,11 +258,21 @@ export function evidenceCount(main: TriggerEvent, events: readonly TriggerEvent[
  * with the highest hazard at the node is retained.
  */
 export function assessAt(inputs: AssessInputs, t: number, referenceSource?: string): Assessment {
-  const p = inputs.params ?? PROTOCOL_V0_1;
+  const p = inputs.params ?? PROTOCOL_V1_0;
   const { node, hs } = inputs;
+  const corridor = inputs.straitCorridorMode === 'corridor' ? STRAIT_CORRIDOR_EXPOSURE[node.id] : undefined;
   const missing: string[] = [];
 
-  const link: 0 | 1 | null = node.kind === 'production' ? (node.goods.includes(hs) ? 1 : 0) : null;
+  const link: 0 | 1 | null =
+    node.kind === 'production'
+      ? node.goods.includes(hs)
+        ? 1
+        : 0
+      : corridor
+        ? corridor.goods.includes(hs)
+          ? 1
+          : 0
+        : null;
   if (link === null) missing.push('link');
 
   const known = availableAt(inputs.events, t, p);
@@ -265,7 +280,7 @@ export function assessAt(inputs: AssessInputs, t: number, referenceSource?: stri
   const own = known.filter((e) => e.source === ref);
   // Sequences group events (one sequence = one trigger episode); the hazard at t
   // comes from the members of each sequence that are still active at t.
-  const activeMs = p.activeDays * DAY_MS;
+  const activeMs = nodeActiveDays(node, p) * DAY_MS;
   let hazard: HazardTerm | null = null;
   let seq: TriggerSequence | null = null;
   for (const s of sequencesGardnerKnopoff(own, p.foreshockFraction)) {
@@ -278,7 +293,7 @@ export function assessAt(inputs: AssessInputs, t: number, referenceSource?: stri
   }
   const h = hazard?.h ?? 0;
 
-  const origins = NODE_ORIGINS[node.id] ?? null;
+  const origins = node.kind === 'production' ? (NODE_ORIGINS[node.id] ?? null) : (corridor?.origins ?? null);
   const supply = supplyTerm(inputs.imports, origins);
   if (supply.s === null) missing.push('supply');
   const customs = customsTerm(inputs.customs, t);

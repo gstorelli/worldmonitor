@@ -9,6 +9,9 @@
 
 export const EU_TRADE_KEY = 'trade:eu-goods:v1';
 export const THESIS_HS4 = ['8542', '7403', '7502', '7601', '2709', '2711', '1001', '3105'];
+/** Companion nickel value-chain codes (ferronickel 720260, intermediates 7501; thesis #180). */
+export const THESIS_EXTRA_HS = ['720260', '7501'];
+export const THESIS_ALL_HS = [...THESIS_HS4, ...THESIS_EXTRA_HS];
 export const COMEXT_BASE = 'https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409';
 export const WTO_BASE = 'https://api.wto.org/timeseries/v1/data';
 
@@ -71,7 +74,7 @@ export function summariseImports(reporter, year, values, labels = {}) {
  * (seeders cannot import src/); kept in step by
  * tests/eu-trade-supply-parity.test.mts.
  */
-export const GOOD_NODE_ORIGINS = Object.freeze({ '8542': ['TW'], '7403': ['CL'], '7502': ['ID'] });
+export const GOOD_NODE_ORIGINS = Object.freeze({ '8542': ['TW'], '7403': ['CL'], '7502': ['ID'], '720260': ['ID'] });
 
 /**
  * Supply-vulnerability indicators of the thesis model (layer 4) from one

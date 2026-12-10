@@ -13,7 +13,7 @@ import {
   quakesToTriggers,
   type TriggerEvent,
 } from '../src/services/thesis/risk-chain.ts';
-import { STRATEGIC_GOODS, THESIS_NODES, TRIGGER_WORKING_RULES, nodeIntensityThreshold } from '../src/config/thesis-model.ts';
+import { NICKEL_COMPANION_HS, STRATEGIC_GOODS, THESIS_NODES, TRIGGER_WORKING_RULES, nodeIntensityThreshold } from '../src/config/thesis-model.ts';
 import { NODE_HAZARDS } from '../src/config/node-hazards.ts';
 import { emscQueryUrl, fetchSeismicTriggers, parseEmsc, parseUsgs, usgsQueryUrl } from '../api/thesis/_catalogue.js';
 
@@ -39,7 +39,12 @@ describe('thesis registry', () => {
     for (const n of THESIS_NODES) {
       if (n.kind === 'strait') assert.ok(n.chokepointId, `${n.id} needs a chokepoint id`);
       else assert.ok(n.goods.length > 0, `${n.id} needs at least one HS heading`);
-      for (const hs of n.goods) assert.ok(STRATEGIC_GOODS.some((g) => g.hs === hs), `HS ${hs} must be a strategic good`);
+      for (const hs of n.goods) {
+        assert.ok(
+          STRATEGIC_GOODS.some((g) => g.hs === hs) || (NICKEL_COMPANION_HS as readonly string[]).includes(hs),
+          `HS ${hs} must be a strategic good or companion code`,
+        );
+      }
     }
   });
 
