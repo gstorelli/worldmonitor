@@ -1,0 +1,50 @@
+name: Replay Regression
+
+on:
+  pull_request:
+    paths:
+      - "src/services/thesis/**"
+      - "src/config/thesis-*"
+      - "src/config/node-hazards.ts"
+      - "research/replay/protocol.yaml"
+      - "data/policy-registry.json"
+      - "tests/thesis-*.test.mts"
+      - "tests/rs4-agents.test.mts"
+      - "tests/rs-core-isolation.test.mts"
+      - ".github/workflows/replay-nightly.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/services/thesis/**"
+      - "src/config/thesis-*"
+      - "src/config/node-hazards.ts"
+      - "research/replay/protocol.yaml"
+      - "data/policy-registry.json"
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay-regression:
+    name: replay-regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        with:
+          node-version: "24"
+          cache: "npm"
+      - run: npm ci
+      - name: Run protocol v1.0 replay regression & RS4 deterministic gates
+        run: |
+          npx tsx --test \
+            tests/thesis-*.test.mts \
+            tests/rs4-agents.test.mts \
+            tests/rs-core-isolation.test.mts \
+            tests/policy-registry-schema.test.mjs \
+            tests/eu-trade-supply-parity.test.mts \
+            tests/climate-nodes-coverage.test.mts

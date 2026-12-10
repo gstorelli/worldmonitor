@@ -10,8 +10,11 @@ import {
   compareShakeMapWithIpe,
   computeMirrorGap,
   computePcraExceedance,
+  detectDisruptions,
   parseUsgsShakeMapSummary,
+  proposePolicyUpdates,
   robustZScore,
+  runDeltaSensitivity,
   verifyBriefingWithDevilsAdvocate,
 } from '../src/services/thesis/agents/index.ts';
 
@@ -148,5 +151,61 @@ describe('RS4 Prototipo PCRA su Hsinchu (#207)', () => {
     const zeroLink = computePcraExceedance({ ...HSINCHU_PCRA_REFERENCE, link: 0 });
     assert.equal(zeroLink.alertRatePerYear, 0);
     assert.equal(zeroLink.returnPeriodYears, null);
+  });
+});
+
+describe('RS4 Cancelliere Giuridico (#205)', () => {
+  const registry = [
+    {
+      id: 'eu-reg-2021-2012-inox',
+      celex: '32021R2012',
+      goods: ['7502'],
+      statusCode: 'verificata',
+      reference: 'Reg. 2021/2012',
+    },
+  ];
+
+  it('skips existing CELEX entries and routes OJ L drafts + OJ C reviews behind four-eyes approval', () => {
+    const proposals = proposePolicyUpdates(
+      [
+        { celex: '32021R2012', date: '2021-11-18', title: 'Già presente', url: 'https://eur-lex.europa.eu/1', goods: ['7502'], measures: ['antidumping'] },
+        { celex: '52026XC05783', date: '2026-11-01', title: 'Avviso di imminente scadenza antidumping nichel (7502)', url: 'https://eur-lex.europa.eu/2', goods: ['7502'], measures: ['antidumping'] },
+        { celex: '32026R1999', date: '2026-12-01', title: 'Regolamento di esecuzione su dazio rame 7403', url: 'https://eur-lex.europa.eu/3', goods: ['7403'], measures: ['dazi'] },
+      ],
+      registry,
+    );
+    assert.equal(proposals.length, 2);
+
+    const review = proposals.find((p) => p.celex === '52026XC05783')!;
+    assert.equal(review.action, 'flag-expiry-review');
+    assert.equal(review.proposedStatusCode, 'in-riesame');
+    assert.equal(review.fourEyesStatus, 'pending-human-review');
+    assert.deepEqual(review.matchedRegistryIds, ['eu-reg-2021-2012-inox']);
+
+    const draft = proposals.find((p) => p.celex === '32026R1999')!;
+    assert.equal(draft.action, 'add-draft');
+    assert.equal(draft.proposedStatusCode, 'da-verificare');
+    assert.equal(draft.fourEyesStatus, 'pending-human-review');
+    assert.equal(draft.candidateKind, 'erga-omnes-duty');
+    assert.deepEqual(draft.candidateChannels, ['value', 'classification']);
+  });
+});
+
+describe('PortWatch disruption dating & delta sensitivity (#202)', () => {
+  it('detects sustained drop with hysteresis recovery and scales monotonically across sensitivity deltas', () => {
+    const series = Array.from({ length: 120 }, (_, i) => {
+      const date = new Date(Date.UTC(2021, 0, 1 + i)).toISOString().slice(0, 10);
+      // Drop from day 80..88 (~85% drop simulating canal blockage) then recover
+      const total = i >= 80 && i <= 88 ? 8 : 55;
+      return { date, total };
+    });
+    const episodes = detectDisruptions(series, { delta: 0.25 });
+    assert.equal(episodes.length, 1);
+    assert.ok(episodes[0]!.peakDropPct > 40);
+    assert.ok(episodes[0]!.durationDays >= 3);
+
+    const sens = runDeltaSensitivity(series, [0.15, 0.25, 0.35]);
+    assert.equal(sens.length, 3);
+    assert.ok(sens[0]!.totalDisruptedDays >= sens[2]!.totalDisruptedDays);
   });
 });
