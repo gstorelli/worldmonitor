@@ -100,6 +100,18 @@ export function getUpstreamLimiterState() {
     msSinceLastRelease: Date.now() - _lastUpstreamReleaseAt,
   };
 }
+function isInternalRedisRequest(url) {
+  const raw = process.env.UPSTASH_REDIS_REST_URL;
+  if (!raw) return false;
+  try {
+    const redisUrl = new URL(raw);
+    if (url.origin !== redisUrl.origin) return false;
+    const h = url.hostname.toLowerCase();
+    return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]' || !h.includes('.');
+  } catch {
+    return false;
+  }
+}
 function makeAbortError(signal) {
   const reason = signal?.reason;
   if (reason instanceof Error) return reason;
@@ -128,7 +140,8 @@ globalThis.fetch = async function ipv4Fetch(input, init) {
   if (url.hostname.includes('finance.yahoo.com')) await sidecarYahooGate();
   const signal = init?.signal || (isRequest ? input.signal : undefined);
   if (signal?.aborted) throw makeAbortError(signal);
-  await acquireUpstreamSlot();
+  const usesUpstreamSlot = !isInternalRedisRequest(url);
+  if (usesUpstreamSlot) await acquireUpstreamSlot();
   try {
     if (signal?.aborted) throw makeAbortError(signal);
     const mod = url.protocol === 'https:' ? https : http;
@@ -198,7 +211,7 @@ globalThis.fetch = async function ipv4Fetch(input, init) {
       req.end();
     });
   } finally {
-    releaseUpstreamSlot();
+    if (usesUpstreamSlot) releaseUpstreamSlot();
   }
 };
 
