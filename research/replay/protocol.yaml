@@ -2,14 +2,11 @@
 # Human-readable version and rationale: risk-sentinel-thesis,
 # docs/protocollo-anno2.md. Chapter 3, Section "Evaluation protocol for Year 2".
 #
-# STATUS: proposal v0.1 (11/11/2026), NOT frozen. It is frozen when the
-# supervisors approve it: the commit is then tagged `protocollo-anno2-v1` in
-# both repositories and no value below changes before the replay is run.
-# Values marked `sensitivity` are explored in the global sensitivity analysis;
-# the `primary` value is the one reported.
+# STATUS: frozen v1.0 (10/12/2026). No primary value below changes while the
+# retrospective replay 2019-2024 is executed; alternatives remain in `sensitivity`.
 
-version: "0.1"
-status: proposal
+version: "1.0"
+status: frozen
 
 replay:
   period: { start: "2019-01-01", end: "2024-12-31" }   # PortWatch daily series start 2019-01-01 (verified 11/11/2026)
@@ -33,14 +30,24 @@ hazard:
   intensity_threshold: { default: 6, chips: 5, sensitivity: [5, 7] }   # theta_H, same as the platform (worldmonitor #12)
   intensity_to_unit: { zero_at: 4, one_at: 8 }                         # h = clamp((I - 4) / 4, 0, 1); sensitivity in GSA
   gdacs_to_unit: { green: 0.0, orange: 0.5, red: 1.0 }
-  sequence: { method: gardner-knopoff-1974, status: pending-supervisor } # groups events: one sequence = one trigger episode (#144)
-  active_days: { primary: 7, sensitivity: [3, 14] }  # a seismic trigger stays active 7 days after its latest member at the node
+  magnitude_types: [Mw, mww, mwb, mwc, mwr]                            # Mw-only gating (#143)
+  sequence: { method: gardner-knopoff-1974, status: adopted }          # groups events: one sequence = one trigger episode (#144)
+  active_days:
+    default: 7
+    chips: 3
+    primary: 7
+    sensitivity: { default: [3, 14], chips: [1, 7] }
   radius_km: 300
+
+strait_corridors:     # issue #175: maritime strait origin linkage
+  default_mode: strict
+  sensitivity_mode: corridor
 
 supply:
   comext_dataset: DS-045409
   as_of_annual_year_lag: { primary: 2, sensitivity: [1] }   # annual imports of year(t) - 2: certainly published at t
   indicators: [origin-share, supplier-hhi]                  # S = mean of the two, both in [0, 1]
+  nickel_companion_hs: [720260, 7501]                       # ferronickel & intermediates (#180)
 
 customs:
   indicator: incentive-channels-up      # share of the 3 misdeclaration channels with incentive up (open instance only)

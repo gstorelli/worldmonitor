@@ -9,7 +9,7 @@
  *    choices of the thesis, documented as such, to be calibrated in Year 2.
  */
 import { NODE_HAZARDS, type NodeHazard } from './node-hazards';
-import { nodeThreshold, PROTOCOL_V0_1 } from './thesis-protocol';
+import { nodeThreshold, PROTOCOL_V1_0 } from './thesis-protocol';
 
 /** Bilingual text: the UI picks `it` or `en` from the active language. */
 export interface LocalText {
@@ -42,10 +42,10 @@ export interface SourcedFact {
  */
 export const TRIGGER_WORKING_RULES = {
   /** Screening distance; also the distance limit of the intensity equation (protocol parameter). */
-  radiusKm: PROTOCOL_V0_1.radiusKm,
+  radiusKm: PROTOCOL_V1_0.radiusKm,
   significantMw: 6,
   /** Modified Mercalli intensity expected at the node that makes a quake significant. */
-  intensityThreshold: { default: PROTOCOL_V0_1.intensityThreshold.default, chips: PROTOCOL_V0_1.intensityThreshold.chips },
+  intensityThreshold: { default: PROTOCOL_V1_0.intensityThreshold.default, chips: PROTOCOL_V1_0.intensityThreshold.chips },
   /** Depth assumed when the catalogue gives none (km). */
   defaultDepthKm: 15,
   /** Live catalogue window (days) requested from /api/thesis/triggers. */
@@ -79,10 +79,63 @@ const CHOKEPOINT_IDS: Record<string, string> = {
 
 const NODE_GOODS: Record<string, string[]> = {
   antofagasta: ['7403'],
-  morowali: ['7502'],
-  'weda-bay': ['7502'],
+  morowali: ['7502', '720260'],
+  'weda-bay': ['7502', '720260'],
   hsinchu: ['8542'],
   tainan: ['8542'],
+};
+
+/** Companion 6/4-digit HS codes tracked alongside core nickel (7502): ferronickel and intermediates (#180). */
+export const NICKEL_COMPANION_HS = ['720260', '7501'] as const;
+
+export interface StraitCorridorExposure {
+  goods: readonly string[];
+  /** Representative EU supplier countries transiting the strait (ISO 3166-1 alpha-2). */
+  origins: readonly string[];
+  source: string;
+}
+
+/**
+ * Maritime strait exposure for corridor-mode sensitivity runs (Year-2 protocol
+ * #175): strict mode leaves straits unlinked (`null`), whereas corridor mode
+ * evaluates upstream extra-EU suppliers along each maritime corridor.
+ */
+export const STRAIT_CORRIDOR_EXPOSURE: Readonly<Record<string, StraitCorridorExposure>> = {
+  suez: {
+    goods: ['2709', '2711', '8542', '1001', '3105'],
+    origins: ['SA', 'IQ', 'QA', 'TW', 'MY', 'CN', 'IN', 'RU'],
+    source: 'IMF PortWatch; Verschuur et al. (2025); Key et al. (2024)',
+  },
+  'bab-el-mandeb': {
+    goods: ['2709', '2711', '8542', '3105'],
+    origins: ['SA', 'IQ', 'QA', 'TW', 'MY', 'CN', 'IN'],
+    source: 'IMF PortWatch; Verschuur et al. (2025); Notteboom et al. (2025)',
+  },
+  hormuz: {
+    goods: ['2709', '2711', '7601', '3105'],
+    origins: ['SA', 'IQ', 'QA', 'AE', 'KW', 'OM'],
+    source: 'EIA World Oil Transit Chokepoints; IMF PortWatch',
+  },
+  malacca: {
+    goods: ['8542', '7502', '720260', '2711'],
+    origins: ['TW', 'MY', 'CN', 'JP', 'KR', 'ID', 'AU'],
+    source: 'IMF PortWatch; Verschuur et al. (2025)',
+  },
+  'taiwan-strait': {
+    goods: ['8542', '7502', '720260'],
+    origins: ['TW', 'CN', 'JP', 'KR'],
+    source: 'IMF PortWatch; Verschuur et al. (2025); BCG & SIA (2021)',
+  },
+  panama: {
+    goods: ['2711', '1001', '7403'],
+    origins: ['US', 'CL', 'PE', 'EC'],
+    source: 'Key et al. (2024); IMF PortWatch; Panama Canal Authority',
+  },
+  gibraltar: {
+    goods: ['2709', '2711', '1001', '3105'],
+    origins: ['US', 'NG', 'BR', 'CA'],
+    source: 'Verschuur et al. (2025); Notteboom et al. (2025); IMF PortWatch',
+  },
 };
 
 /**

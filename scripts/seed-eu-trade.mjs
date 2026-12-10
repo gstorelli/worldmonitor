@@ -5,7 +5,7 @@
 
 import { CHROME_UA, loadEnvFile, runSeed } from './_seed-utils.mjs';
 import {
-  EU_TRADE_KEY, GOOD_NODE_ORIGINS, THESIS_HS4, comextUrl, comextValuesByPartner, dutiesBySubheading, summariseImports, supplyIndicators, wtoUrl,
+  EU_TRADE_KEY, GOOD_NODE_ORIGINS, THESIS_ALL_HS, THESIS_HS4, comextUrl, comextValuesByPartner, dutiesBySubheading, summariseImports, supplyIndicators, wtoUrl,
 } from './_eu-trade.mjs';
 
 loadEnvFile(import.meta.url);
@@ -48,7 +48,7 @@ async function fetchEuTrade() {
   const goods = {};
   let importsOk = 0;
   let dutiesOk = 0;
-  for (const hs4 of THESIS_HS4) {
+  for (const hs4 of THESIS_ALL_HS) {
     const entry = { imports: {}, duties: [] };
     for (const reporter of ['IT', 'EU27_2020']) {
       try {
@@ -59,7 +59,7 @@ async function fetchEuTrade() {
       }
       await sleep(500);
     }
-    if (wtoKey) {
+    if (wtoKey && /^\d{4}$/.test(hs4)) {
       try {
         const headers = { 'Ocp-Apim-Subscription-Key': wtoKey };
         const mfn = await getJson(wtoUrl('HS_A_0010', hs4, years), headers);
@@ -74,7 +74,7 @@ async function fetchEuTrade() {
     }
     goods[hs4] = entry;
   }
-  console.log(`  [EU_TRADE] imports ${importsOk}/${THESIS_HS4.length * 2}, duties ${dutiesOk}/${THESIS_HS4.length}`);
+  console.log(`  [EU_TRADE] imports ${importsOk}/${THESIS_ALL_HS.length * 2}, duties ${dutiesOk}/${THESIS_HS4.length}`);
   return {
     sources: { imports: 'Eurostat Comext DS-045409', duties: 'WTO Timeseries HS_A_0010, HS_P_0070 (EU, 918)' },
     importsOk,

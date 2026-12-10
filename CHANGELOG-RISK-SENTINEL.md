@@ -8,6 +8,7 @@ Formato di ogni voce: numero della PR, cosa cambia per chi usa il portale, event
 
 ## 10 dicembre 2026
 
+- **#100**: estensione della filiera nichel a ferronichel (`720260`) e intermedi (`7501`) in `thesis-model.ts`, `_eu-trade.mjs` e `seed-eu-trade.mjs`; congelato `protocollo-anno2-v1` (`PROTOCOL_V1_0` e `research/replay/protocol.yaml` v1.0) con finestra differenziata `activeDays` (3 giorni per fab semiconduttori `8542`, 7 per gli altri nodi), modalità sensibilità `straitCorridorMode` con tabella `STRAIT_CORRIDOR_EXPOSURE`, gate di regressione CI per il replay (`tests/thesis-replay-regression.test.mts`) e verifica delle ultime 3 voci di quadro normativo in `data/policy-registry.json` (`eu-crmf-2024`, `it-golden-power-21-2012`, `it-dl-21-2022-energia`).
 - **#99**: aggiunto override `"cross-spawn": "^7.1.0"` in `package.json` e `pro-test/package.json` (con aggiornamento dei rispettivi lockfile) per risolvere l'advisory critico `GHSA-ghv9-86vm-4v8m` segnalato da `Security Audit`.
 
 ## 8 dicembre 2026
