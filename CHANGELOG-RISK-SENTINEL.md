@@ -6,6 +6,10 @@ Ogni merge su `main` ripubblica la produzione (`risksentinel.opencyber.org`). Ch
 
 Formato di ogni voce: numero della PR, cosa cambia per chi usa il portale, eventuale azione sul server dopo il merge.
 
+## 10 dicembre 2026
+
+- **#99**: aggiunto override `"cross-spawn": "^7.1.0"` in `package.json` e `pro-test/package.json` (con aggiornamento dei rispettivi lockfile) per risolvere l'advisory critico `GHSA-ghv9-86vm-4v8m` segnalato da `Security Audit`.
+
 ## 8 dicembre 2026
 
 - **#98**: regola degli inneschi ristretta alle sole magnitudo momento (`Mw` / `mww` / `mwb` / `mwc` / `mwr`): eventi `mb` o `ML` restano visibili come informativi ma non aprono lo stato `assess`/`gate`. Nel Monitor inneschi le sequenze Gardner-Knopoff diventano la vista predefinita. Aggiunti fallback non-`EVAL` su Redis in `server/_shared/redis.ts`, `api/health.js` e `scripts/seed-forecasts.mjs`; rimossa la dipendenza inutilizzata `@xenova/transformers` dal sidecar; aggiornati `docs/thesis/ARCHITECTURE-THESIS.md` e `ALIGNMENT-PLAN.md` allo stato Risk Sentinel 3.0.
