@@ -83,3 +83,45 @@ test('deep liveness probe reports the limiter state and answers 200 when it is h
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('internal Redis proxy requests bypass the 6-slot external upstream limiter (#119)', async () => {
+  const slowServer = http.createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'text/plain' });
+    res.write('partial');
+  });
+  const redisServer = http.createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end('{"result":"PONG"}');
+  });
+  await new Promise((resolve) => slowServer.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => redisServer.listen(0, '127.0.0.1', resolve));
+  const slowBase = `http://127.0.0.1:${slowServer.address().port}`;
+  const redisBase = `http://127.0.0.1:${redisServer.address().port}`;
+  const prevRedisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  process.env.UPSTASH_REDIS_REST_URL = redisBase;
+
+  const abortCtrl = new AbortController();
+  const saturated = Array.from({ length: 6 }, () =>
+    fetch(`${slowBase}/stall`, { signal: abortCtrl.signal }).catch(() => {}),
+  );
+
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(getUpstreamLimiterState().active, 6, 'all 6 external upstream slots are busy');
+
+    const started = Date.now();
+    const res = await fetch(`${redisBase}/ping`, { signal: AbortSignal.timeout(250) });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { result: 'PONG' });
+    assert.ok(Date.now() - started < 200, 'Redis read must not queue behind saturated external upstreams');
+  } finally {
+    abortCtrl.abort();
+    await Promise.allSettled(saturated);
+    if (prevRedisUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+    else process.env.UPSTASH_REDIS_REST_URL = prevRedisUrl;
+    slowServer.close();
+    slowServer.closeAllConnections?.();
+    redisServer.close();
+    redisServer.closeAllConnections?.();
+  }
+});

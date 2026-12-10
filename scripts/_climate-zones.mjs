@@ -24,6 +24,16 @@ export const CLIMATE_ZONES = [
   { name: 'Congo Basin', lat: -1.0, lon: 24.0 },
   { name: 'Coral Triangle', lat: -5.0, lon: 128.0 },
   { name: 'North Atlantic', lat: 55.0, lon: -30.0 },
+  // Critical-node ERA5 coverage (#148, #139): ensures every thesis node lies within 300 km of a zone.
+  { name: 'Suez Canal', lat: 30.6, lon: 32.33 },
+  { name: 'Bab el-Mandeb', lat: 12.6, lon: 43.33 },
+  { name: 'Strait of Hormuz', lat: 26.57, lon: 56.25 },
+  { name: 'Strait of Malacca', lat: 2.5, lon: 101.4 },
+  { name: 'Panama Canal', lat: 9.08, lon: -79.68 },
+  { name: 'Strait of Gibraltar', lat: 35.95, lon: -5.6 },
+  { name: 'Antofagasta', lat: -23.3, lon: -69.0 },
+  { name: 'Morowali', lat: -2.83, lon: 122.16 },
+  { name: 'Weda Bay', lat: 0.47, lon: 127.94 },
 ];
 
 export const REQUIRED_CLIMATE_ZONE_NAMES = [
