@@ -2,7 +2,8 @@
 # Human-readable version and rationale: risk-sentinel-thesis,
 # docs/protocollo-anno2.md. Chapter 3, Section "Evaluation protocol for Year 2".
 #
-# STATUS: frozen v1.0 (10/12/2026). No primary value below changes while the
+# STATUS: frozen v1.0 (10/12/2026), approved by the thesis supervisor in the
+# meeting of 18/12/2026. No primary value below changes while the
 # retrospective replay 2019-2024 is executed; alternatives remain in `sensitivity`.
 
 version: "1.0"
