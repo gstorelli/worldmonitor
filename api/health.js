@@ -309,6 +309,8 @@ const STANDALONE_KEYS = {
   // Fork: seismic triggers of the thesis view, read by /api/thesis/triggers
   // (not a bootstrap key: the trigger panels call that endpoint directly).
   thesisTriggers:     'thesis:triggers:v1',
+  // Fork: USGS ShakeMap at the nodes, read by /api/thesis/shakemap.
+  thesisShakemap:     'thesis:shakemap:v1',
   // Fork: recent EU acts for the Policy workspace (scripts/seed-policy-eu-acts.mjs).
   policyEuActs:       'policy:eu-acts:v1',
   // Fork: EU/Italy imports (Comext) and EU duties (WTO) for the 8 thesis goods.
@@ -532,6 +534,7 @@ const SEED_META = {
   // marked them STALE for half of every hour. 90 = one missed tick tolerated.
   earthquakes:      { key: 'seed-meta:seismology:earthquakes',  maxStaleMin: 90 },
   thesisTriggers:   { key: 'seed-meta:thesis:triggers',         maxStaleMin: 90 }, // fork: hourly `thesis` cron tier
+  thesisShakemap:   { key: 'seed-meta:thesis:shakemap',         maxStaleMin: 90 }, // fork: hourly `thesis` cron tier
   policyEuActs:     { key: 'seed-meta:policy:eu-acts',          maxStaleMin: 1080 }, // fork: `slow` tier every 6h
   euTradeGoods:     { key: 'seed-meta:trade:eu-goods',          maxStaleMin: 1080 }, // fork: `context` tier every 6h
   eiaBulk:          { key: 'seed-meta:energy:eia-bulk',         maxStaleMin: 1080, minRecordCount: 10 }, // fork: `context` tier every 6h; input of the EIA seeders

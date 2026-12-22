@@ -38,6 +38,14 @@ const EMSC_TRIGGERS: DataSource = {
   note: 'Se EMSC non risponde: USGS, servizio FDSN event (earthquake.usgs.gov/fdsnws/event/1/query). Se l’endpoint della tesi non risponde: feed USGS M4.5+ degli ultimi 7 giorni.',
 };
 
+const USGS_SHAKEMAP: DataSource = {
+  what: 'Intensità al nodo stimata dalla ShakeMap, accanto a quella attesa (Allen et al. 2012)',
+  source: 'USGS ShakeMap, griglia grid.xml del prodotto preferito, tramite il servizio FDSN event',
+  url: 'https://earthquake.usgs.gov/fdsnws/event/1/query',
+  code: 'scripts/_shakemap.mjs',
+  note: 'Valore interpolato alle coordinate del nodo, non il massimo della mappa. La ShakeMap combina modelli, stazioni e segnalazioni: è una stima. L’abbinamento con l’evento EMSC usa tolleranze di lavoro (30 s, 100 km). Non cambia lo stato del nodo.',
+};
+
 const GDACS: DataSource = {
   what: 'Eventi naturali: vulcani, alluvioni, cicloni, siccità, incendi',
   source: 'GDACS – Global Disaster Alert and Coordination System, elenco eventi',
@@ -138,7 +146,7 @@ function responseFacts(): SourcedFact[] {
 
 export const PANEL_SOURCES: Record<string, DataSource[]> = {
   'risk-chain': [EMSC_TRIGGERS, GDACS, EONET, NHC, PORTWATCH, THESIS_REGISTRY],
-  'trigger-monitor': [EMSC_TRIGGERS, GDACS, EONET, NHC, THESIS_REGISTRY],
+  'trigger-monitor': [EMSC_TRIGGERS, USGS_SHAKEMAP, GDACS, EONET, NHC, THESIS_REGISTRY],
   'node-hazards': [
     {
       what: 'Terremoti Mw ≥ 6 e ≥ 7 entro 300 km dal nodo, 1922-2021 (repliche incluse)',

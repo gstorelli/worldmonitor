@@ -12,6 +12,7 @@ export * from '@/config/thesis-protocol';
 export * from '@/config/thesis-layers';
 export * from '@/config/thesis-response';
 export * from './risk-chain';
+export * from './shakemap';
 export {
   type AssessInputs,
   type Assessment,

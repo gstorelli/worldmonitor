@@ -61,6 +61,11 @@ export function magnitudeLabel(type?: string): string {
   return 'M';
 }
 
+/** Intensity with one decimal, in the notation of the current language. */
+export function formatMmi(value: number): string {
+  return new Intl.NumberFormat(lang(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+}
+
 export function ago(time: number): string {
   return time > 0 ? escapeHtml(formatTime(new Date(time))) : '—';
 }
