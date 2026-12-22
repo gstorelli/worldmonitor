@@ -313,6 +313,7 @@ const STANDALONE_KEYS = {
   policyEuActs:       'policy:eu-acts:v1',
   // Fork: EU/Italy imports (Comext) and EU duties (WTO) for the 8 thesis goods.
   euTradeGoods:       'trade:eu-goods:v1',
+  eiaBulk:            'energy:eia-bulk:v1',
   // Fork: EU consolidated sanctions list, aggregated (scripts/seed-eu-sanctions.mjs).
   euSanctions:        'sanctions:eu:v1',
   humanitarianSummary: 'conflict:humanitarian:v1',
@@ -533,6 +534,7 @@ const SEED_META = {
   thesisTriggers:   { key: 'seed-meta:thesis:triggers',         maxStaleMin: 90 }, // fork: hourly `thesis` cron tier
   policyEuActs:     { key: 'seed-meta:policy:eu-acts',          maxStaleMin: 1080 }, // fork: `slow` tier every 6h
   euTradeGoods:     { key: 'seed-meta:trade:eu-goods',          maxStaleMin: 1080 }, // fork: `context` tier every 6h
+  eiaBulk:          { key: 'seed-meta:energy:eia-bulk',         maxStaleMin: 1080, minRecordCount: 10 }, // fork: `context` tier every 6h; input of the EIA seeders
   euSanctions:      { key: 'seed-meta:sanctions:eu',            maxStaleMin: 1080 }, // fork: `slow` tier every 6h
   wildfires:        { key: 'seed-meta:wildfire:fires',          maxStaleMin: 180 }, // fork: thesis tier, hourly (11/11/2026); // FIRMS NRT resets at midnight UTC; new-day data takes 3-6h to accumulate
   wildfiresBootstrap: { key: 'seed-meta:wildfire:fires-bootstrap', maxStaleMin: 180 }, // fork: thesis tier, hourly (11/11/2026); // Compact CDN payload is a distinct publish target; monitor it so canonical fallback cannot hide transform/write failures.
@@ -699,7 +701,7 @@ const SEED_META = {
   globalTendersWorldBank:       { key: 'seed-meta:economic:global-tenders:world-bank',       maxStaleMin: 180 },
   techEvents:       { key: 'seed-meta:research:tech-events',       maxStaleMin: 480 },
   researchArxivHnTrending: { key: 'seed-meta:research:arxiv-hn-trending', maxStaleMin: 150 },
-  gdeltIntel:       { key: 'seed-meta:intelligence:gdelt-intel',   maxStaleMin: 45 }, // 15min bulk materializer; 45min = 3× cadence and expires before the 24h canonical key.
+  gdeltIntel:       { key: 'seed-meta:intelligence:gdelt-intel',   maxStaleMin: 90 }, // fork: hourly signals tier of scripts/seed-cron.sh (upstream 45 was for a 15min materializer this fork does not run, so it alarmed at the end of every hour); content age is checked separately.
   telegramFeed:     { key: 'seed-meta:intelligence:telegram-feed:v1', maxStaleMin: 10 }, // 60s poll interval; 10min grace catches poll failures before they go stale in the panel
   digestNotifications: { key: 'seed-meta:digest:last-run',          maxStaleMin: 90 }, // Railway digest-notifications cron runs every 30min; 90 = 3x cadence and detects a dead cron before daily digests are missed.
   forecasts:        { key: 'seed-meta:forecast:predictions',       maxStaleMin: 90 },
@@ -716,7 +718,7 @@ const SEED_META = {
   intlDelays:       { key: 'seed-meta:aviation:intl',           maxStaleMin: 90 },
   // faaDelays shares seed-meta key with flightDelays — no duplicate entry needed here
   theaterPosture:   { key: 'seed-meta:theater-posture',         maxStaleMin: 60 },
-  correlationCards: { key: 'seed-meta:correlation:cards',       maxStaleMin: 30 }, // 5min cron (seed-bundle-derived-signals); 30min = 6× interval. Was 15 (3× = gold-standard floor) — overnight UptimeRobot flips when bundle jitter spaced two consecutive runs ~9-10min apart, producing 15-19min gaps that tripped STALE_SEED briefly. See WM 2026-05-10 health:failure-log.
+  correlationCards: { key: 'seed-meta:correlation:cards',       maxStaleMin: 30 }, // fork: every 20min in the quotes tier of scripts/seed-cron.sh (plus the hourly intel run); the 90min data TTL outlives this budget.
   portwatch:           { key: 'seed-meta:supply_chain:portwatch',            maxStaleMin: 720 },
   portwatchDisruptions: { key: 'seed-meta:portwatch:disruptions',             maxStaleMin: 150 },
   // 12h cron; 36h = 3x interval; #3613 requires full 174-country coverage before OK.

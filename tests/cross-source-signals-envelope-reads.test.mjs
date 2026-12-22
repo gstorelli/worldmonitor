@@ -144,7 +144,7 @@ describe('readAllSourceKeys envelope handling', () => {
   });
 
   it('skips a preserved contract envelope after its source freshness budget', async () => {
-    const staleFetchedAt = now - 31 * 60_000;
+    const staleFetchedAt = now - 91 * 60_000;
     stubPipeline({
       'seismology:earthquakes:v1': JSON.stringify(seedEnvelope({
         earthquakes: [{ id: 'stale-us1', magnitude: 7.1, occurredAt: now - HOUR }],

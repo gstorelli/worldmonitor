@@ -12,6 +12,8 @@ import {
   buildCountryRecords,
   validateGasCountries,
   buildLngVulnerabilityIndex,
+  gasZipUrlFromIndex,
+  gasContentMeta,
 } from '../scripts/seed-jodi-gas.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -20,6 +22,40 @@ const FIXTURE_DIR = resolve(__dirname, 'fixtures');
 describe('CANONICAL_KEY', () => {
   it('is energy:jodi-gas:v1:_countries', () => {
     assert.equal(CANONICAL_KEY, 'energy:jodi-gas:v1:_countries');
+  });
+});
+
+describe('gasContentMeta', () => {
+  it('dates the snapshot when called the way runSeed does, with epoch milliseconds', () => {
+    const records = Array.from({ length: 60 }, (_, i) => ({
+      iso2: `C${i}`, dataMonth: '2026-10', totalDemandTj: 100, lngImportsTj: 10,
+      pipeImportsTj: 10, totalImportsTj: 20, productionTj: 5, closingStockTj: 5, exportsTj: 1,
+    }));
+    const now = new Date('2026-12-22T15:50:00Z');
+    const meta = gasContentMeta(records, now.getTime());
+    assert.ok(meta?.newestItemAt, 'content age must be known');
+    assert.deepEqual(meta, gasContentMeta(records, now));
+    assert.equal(gasContentMeta(records, Number.NaN), null);
+  });
+});
+
+describe('gasZipUrlFromIndex', () => {
+  it('builds the URL of the current publication', () => {
+    assert.equal(gasZipUrlFromIndex({
+      publicationId: 32,
+      files: [
+        { filename: 'ivt.zip', format: 'IVT' },
+        { filename: 'GAS_world_NewFormat.zip', format: 'CSV' },
+      ],
+    }), 'https://www.jodidata.org/jodi-publisher/gas/32/GAS_world_NewFormat.zip');
+  });
+
+  it('rejects an unusable index instead of falling back to an old release', () => {
+    for (const index of [null, {}, { publicationId: 32, files: [] },
+      { publicationId: '../x', files: [{ filename: 'a.zip', format: 'CSV' }] },
+      { publicationId: 32, files: [{ filename: '../a.zip', format: 'CSV' }] }]) {
+      assert.throws(() => gasZipUrlFromIndex(index), /no usable CSV release/);
+    }
   });
 });
 

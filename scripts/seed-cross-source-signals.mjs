@@ -43,7 +43,7 @@ const SOURCE_KEYS = [
 // api/health.js. runSeed deliberately extends last-good keys on an upstream
 // failure without advancing _seed.fetchedAt; without this gate, unwrapping the
 // envelope can revive stale observations and stamp them as new signals.
-const SOURCE_MAX_AGE_MIN = Object.freeze({
+export const SOURCE_MAX_AGE_MIN = Object.freeze({
   'thermal:escalation:v1': 360,
   'unrest:events:v1': 120,
   'market:stocks-bootstrap:v1': 30,
@@ -51,7 +51,7 @@ const SOURCE_MAX_AGE_MIN = Object.freeze({
   'cyber:threats-bootstrap:v2': 240,
   'supply_chain:shipping:v2': 420,
   'sanctions:pressure:v1': 720,
-  'seismology:earthquakes:v1': 30,
+  'seismology:earthquakes:v1': 90, // hourly thesis tier (api/health.js)
   'radiation:observations:v1': 30,
   'infra:outages:v1': 30,
   'wildfire:fires:v1': 360,

@@ -10,6 +10,7 @@ import {
   buildAllCountries,
   assessOilDemandChange,
   computeOilDemandChange,
+  fetchYearCsv,
   jodiSourceYears,
   validateCoverage,
   mergeSourceRows,
@@ -23,6 +24,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = resolve(__dirname, 'fixtures');
 
 const SAMPLE_CSV_HEADER = 'REF_AREA,TIME_PERIOD,ENERGY_PRODUCT,FLOW_BREAKDOWN,UNIT_MEASURE,OBS_VALUE,ASSESSMENT_CODE';
+
+describe('parseCsv unit filter', () => {
+  it('drops other units before building rows and reads the last unterminated line', () => {
+    const csv = [SAMPLE_CSV_HEADER,
+      'DE,2025-11,GASDIES,TOTDEMO,KBD,894.4,1',
+      'DE,2025-11,GASDIES,TOTDEMO,KTONS,3000,1',
+      'FR,2025-11,GASDIES,TOTDEMO,KBD,700,1'].join('\r\n');
+    assert.deepEqual(parseCsv(csv, { unit: 'KBD' }).map((r) => r.REF_AREA), ['DE', 'FR']);
+    assert.equal(parseCsv(csv).length, 3);
+    assert.deepEqual(parseCsv(''), []);
+  });
+});
 
 function makeRow(overrides = {}) {
   return {
@@ -328,6 +341,37 @@ describe('jodiSourceYears', () => {
       priorYear: 2025,
       lookbackYear: 2024,
     });
+  });
+});
+
+describe('fetchYearCsv', () => {
+  const base = 'https://www.jodidata.org/_resources/files/downloads/oil-data/annual-csv/';
+  const notFound = () => Object.assign(new Error('HTTP 404'), { status: 404, nonRetryable: true });
+
+  it('falls back to the year-in-progress file name on 404', async () => {
+    const calls = [];
+    const csv = await fetchYearCsv('secondary', 2026, async (url) => {
+      calls.push(url);
+      if (url.endsWith('/2026.csv')) throw notFound();
+      return 'current-year';
+    });
+    assert.equal(csv, 'current-year');
+    assert.deepEqual(calls, [`${base}secondary/2026.csv`, `${base}secondary/secondaryyear2026.csv`]);
+  });
+
+  it('uses the closed-year file when it exists', async () => {
+    const calls = [];
+    await fetchYearCsv('primary', 2025, async (url) => { calls.push(url); return 'closed'; });
+    assert.deepEqual(calls, [`${base}primary/2025.csv`]);
+  });
+
+  it('does not mistake another failure for a missing file', async () => {
+    const calls = [];
+    await assert.rejects(fetchYearCsv('primary', 2026, async (url) => {
+      calls.push(url);
+      throw Object.assign(new Error('HTTP 403'), { status: 403, nonRetryable: true });
+    }), /403/);
+    assert.equal(calls.length, 1);
   });
 });
 

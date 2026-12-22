@@ -316,7 +316,7 @@ describe('fetchInputData freshness gate', () => {
     // stamped `computedAt: Date.now()`.
     stubPipeline({
       'seismology:earthquakes:v1': JSON.stringify(
-        seedEnvelope({ earthquakes: [{ id: 'stale', magnitude: 7.1 }] }, Date.now() - 31 * MINUTE),
+        seedEnvelope({ earthquakes: [{ id: 'stale', magnitude: 7.1 }] }, Date.now() - 91 * MINUTE),
       ),
     });
 
@@ -327,7 +327,7 @@ describe('fetchInputData freshness gate', () => {
   it('keeps an envelope inside its budget', async () => {
     const payload = { earthquakes: [{ id: 'fresh', magnitude: 7.1 }] };
     stubPipeline({
-      'seismology:earthquakes:v1': JSON.stringify(seedEnvelope(payload, Date.now() - 29 * MINUTE)),
+      'seismology:earthquakes:v1': JSON.stringify(seedEnvelope(payload, Date.now() - 89 * MINUTE)),
     });
 
     const data = await fetchInputData();

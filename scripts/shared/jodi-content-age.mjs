@@ -112,7 +112,7 @@ export function assessChinaJodiCoverage(records, now, hasMeasurements) {
  *
  * @param {unknown} records
  * @param {(record: any) => boolean} hasMeasurements
- * @param {Date} now
+ * @param {Date | number} now
  * @param {number} minCountries
  * @returns {{ newestItemAt: number, oldestItemAt: number } | null}
  */
@@ -123,8 +123,10 @@ export function jodiDatasetContentMeta(
   minCountries = MIN_JODI_CONTENT_AGE_COUNTRIES,
 ) {
   if (!Array.isArray(records)) return null;
-  const nowMs = now instanceof Date && Number.isFinite(now.getTime()) ? now.getTime() : null;
-  if (nowMs === null) return null;
+  // runSeed hands its contentMeta callback epoch milliseconds, not a Date.
+  // Accepting only a Date dated every gas snapshot "unknown" (STALE_CONTENT).
+  const nowMs = now instanceof Date ? now.getTime() : now;
+  if (typeof nowMs !== 'number' || !Number.isFinite(nowMs)) return null;
 
   /** @type {Map<number, number>} */
   const countriesByMonthEnd = new Map();
