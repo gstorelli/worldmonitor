@@ -31,6 +31,8 @@ export interface EuActLike {
   title: string;
   url: string;
   goods: string[];
+  /** How each good was found in the title: CN code or keyword. */
+  goodMatches?: { hs: string; match: 'cn' | 'keyword' }[];
   measures: string[];
 }
 

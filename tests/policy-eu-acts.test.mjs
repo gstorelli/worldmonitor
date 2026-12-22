@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { actsFromBindings, buildActsQuery, classifyAct, cnHeadings, eurLexUrl, isRelevant } from '../scripts/_policy-eu-acts.mjs';
+import { actsFromBindings, buildActsQuery, buildNoticesQuery, clerkActs, classifyAct, cnHeadings, eurLexUrl, isRelevant } from '../scripts/_policy-eu-acts.mjs';
 
 const b = (celex, date, title) => ({ celex: { value: celex }, date: { value: date }, title: { value: title } });
 
@@ -116,12 +116,33 @@ describe('EU acts shaping', () => {
   });
 });
 
-describe('EU acts query: OJ C notices option', () => {
-  it('is off by default and adds sector 5 XC notices when asked', () => {
-    assert.equal(buildActsQuery('2026-09-14', {}), buildActsQuery('2026-09-14'));
-    const q = buildActsQuery('2026-09-14', { includeOjCNotices: true });
+describe('acts for the legal clerk', () => {
+  const wrap = (...bindings) => ({ results: { bindings } });
+  const register = ['32014R0833', '32021R2012'];
+
+  it('queries OJ C notices on their own', () => {
+    const q = buildNoticesQuery('2026-09-14');
     assert.match(q, /STRSTARTS\(STR\(\?celex\), "52026XC"\)/);
-    assert.match(q, /STRSTARTS\(STR\(\?celex\), "32026R"\)/);
+    assert.doesNotMatch(q, /32026R/);
     assert.match(q, /language\/ITA/);
+  });
+
+  it('adds register amendments and notices on a good, without touching the act list', () => {
+    const acts = wrap(
+      b('32026R2846', '2026-12-17', 'che modifica il regolamento (UE) n. 833/2014 concernente misure restrittive'),
+      b('32026R0002', '2026-12-16', 'che modifica il regolamento (UE) n. 269/2014 concernente misure restrittive'),
+      b('32026R0003', '2026-12-15', 'dazio antidumping sul rame'),
+    );
+    const notices = wrap(
+      b('52026XC06412', '2026-12-09', 'Avviso di apertura di un riesame delle misure antisovvenzioni su fogli di alluminio'),
+      b('52026XC06570', '2026-12-16', 'Avviso di apertura di un riesame delle misure antidumping su torri eoliche'),
+    );
+    assert.deepEqual(clerkActs(acts, notices, register).map((a) => a.celex), ['32026R2846', '52026XC06412']);
+    assert.deepEqual(actsFromBindings(acts).map((a) => a.celex), ['32026R0003']);
+    assert.deepEqual(clerkActs(acts, null, register).map((a) => a.celex), ['32026R2846'], 'works without the notices');
+  });
+
+  it('does not link a feed additive to copper', () => {
+    assert.deepEqual(classifyAct('autorizzazione del bislisinato di rame come additivi per mangimi').goods, []);
   });
 });

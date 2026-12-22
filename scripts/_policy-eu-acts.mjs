@@ -16,24 +16,12 @@ export const EU_ACTS_KEY = 'policy:eu-acts:v1';
  * Italian title, dated in the window. Relevance is decided locally with
  * word-boundary keywords: SPARQL substring filters matched words inside other
  * words (e.g. board-appointment decisions).
- *
- * `includeOjCNotices` (default OFF) also scans OJ C information notices
- * (CELEX sector 5, type XC: e.g. "Avviso di apertura di un procedimento
- * antidumping", "Avviso di imminente scadenza", expiry-review initiations).
- * The CELEX shape was checked with one read-only query on 13/11/2026 (notices
- * 52026XC05783, 52026XC05566 returned with an Italian title and
- * cdm:work_date_document), but the volume of a full 30-day XC scan and the
- * effect on the LIMIT were not: before switching it on, run the seeder once
- * against the live endpoint and compare `scanned` with and without it.
  */
-export function buildActsQuery(sinceIso, { includeOjCNotices = false } = {}) {
+export function buildActsQuery(sinceIso) {
   const year = sinceIso.slice(0, 4);
   const prefixes = new Set([year, String(new Date().getUTCFullYear())]);
   const celexFilter = [...prefixes]
-    .flatMap((y) => [
-      ...['R', 'D', 'L'].map((t) => `STRSTARTS(STR(?celex), "3${y}${t}")`),
-      ...(includeOjCNotices ? [`STRSTARTS(STR(?celex), "5${y}XC")`] : []),
-    ])
+    .flatMap((y) => ['R', 'D', 'L'].map((t) => `STRSTARTS(STR(?celex), "3${y}${t}")`))
     .join(' || ');
   return `PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
 SELECT DISTINCT ?celex ?date ?title WHERE {
@@ -45,6 +33,33 @@ SELECT DISTINCT ?celex ?date ?title WHERE {
         cdm:expression_title ?title ;
         cdm:expression_uses_language <http://publications.europa.eu/resource/authority/language/ITA> .
 } ORDER BY DESC(?date) LIMIT 5000`;
+}
+
+/**
+ * OJ C information notices (CELEX sector 5, type XC) as a query of their own:
+ * together with sector 3 the endpoint did not answer in 80 s, alone it took
+ * 22 s for 30 days (22/12/2026, 88 notices).
+ */
+export function buildNoticesQuery(sinceIso) {
+  const years = [...new Set([sinceIso.slice(0, 4), String(new Date().getUTCFullYear())])];
+  return `PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
+SELECT DISTINCT ?celex ?date ?title WHERE {
+  ?work cdm:resource_legal_id_celex ?celex ;
+        cdm:work_date_document ?date .
+  FILTER(?date >= "${sinceIso}"^^xsd:date)
+  FILTER(${years.map((y) => `STRSTARTS(STR(?celex), "5${y}XC")`).join(' || ')})
+  ?expr cdm:expression_belongs_to_work ?work ;
+        cdm:expression_title ?title ;
+        cdm:expression_uses_language <http://publications.europa.eu/resource/authority/language/ITA> .
+} ORDER BY DESC(?date) LIMIT 5000`;
+}
+
+/** Same rule as citesCelex in src/services/thesis/agents/legal-clerk.ts (parity tested). */
+export function citesCelex(title, celex) {
+  const m = /^3(\d{4})[RDL](\d{4})$/i.exec(celex?.trim() ?? '');
+  if (!m) return false;
+  const number = String(Number(m[2]));
+  return new RegExp(`(?<!\\d)(?:${m[1]}/${number}|${number}/${m[1]})(?!\\d)`).test(title);
 }
 
 /**
@@ -81,11 +96,12 @@ function matches(text, alternatives) {
 }
 
 /**
- * Approvals of active substances (biocides, plant protection products) name a
- * metal (e.g. "rame granulato … biocidi", 24/9/2026) without being trade
+ * Approvals of active substances (biocides, plant protection products) and of
+ * feed additives name a metal (e.g. "rame granulato … biocidi", 24/9/2026;
+ * "bislisinato di rame … additivi per mangimi", 16/12/2026) without being trade
  * measures on the good: they never link to a good.
  */
-export const NOT_A_GOOD_MEASURE = 'biocidi|biocida|fitosanitari|fitosanitario|sostanza attiva|sostanze attive';
+export const NOT_A_GOOD_MEASURE = 'biocidi|biocida|fitosanitari|fitosanitario|sostanza attiva|sostanze attive|additivi per mangimi|additivo per mangimi';
 
 /**
  * CN/HS codes cited in a title: a 4-digit heading optionally followed by up to
@@ -147,6 +163,24 @@ export function eurLexUrl(celex) {
  * `inForceFrom` is null: the query does not read an entry-into-force date.
  */
 export function actsFromBindings(json) {
+  return parseBindings(json).filter(isRelevant);
+}
+
+/**
+ * Acts only the legal clerk (Policy, "Proposte") needs, kept apart from `acts`
+ * so that the act list and the notifications do not change: sector-3 acts that
+ * cite a register entry but name no good (sanctions amendments), and OJ C
+ * notices that name a good or cite an entry.
+ */
+export function clerkActs(actsJson, noticesJson, registerCelex) {
+  const cites = (a) => registerCelex.some((c) => citesCelex(a.title, c));
+  return [
+    ...parseBindings(actsJson).filter((a) => !isRelevant(a) && cites(a)),
+    ...parseBindings(noticesJson).filter((a) => a.goods.length > 0 || cites(a)),
+  ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
+function parseBindings(json) {
   const seen = new Set();
   const acts = [];
   for (const b of json?.results?.bindings ?? []) {
@@ -156,7 +190,6 @@ export function actsFromBindings(json) {
     if (!celex || !date || !title || seen.has(celex)) continue;
     seen.add(celex);
     const cls = classifyAct(title);
-    if (!isRelevant(cls)) continue;
     acts.push({
       celex,
       date,

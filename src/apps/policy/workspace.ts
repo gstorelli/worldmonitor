@@ -28,6 +28,7 @@ import {
   statusChip,
   UNVERIFIED_LABEL,
 } from './model';
+import { mountProposals } from './proposals-view';
 
 /** Schema v3 fields (statusCode, celex, inForceFrom, expiresOn, …) come from PolicyEntryLike. */
 interface PolicyEntry extends PolicyEntryLike {
@@ -70,7 +71,7 @@ export interface EuAct {
 interface PolicyPayload {
   entries: PolicyEntry[];
   monitor: Record<string, unknown>[];
-  acts?: { since: string | null; windowDays: number | null; scanned: number | null; items: EuAct[] } | null;
+  acts?: { since: string | null; windowDays: number | null; scanned: number | null; items: EuAct[]; clerkItems?: EuAct[]; noticesRead?: boolean } | null;
   fetchedAt: string;
 }
 
@@ -176,7 +177,7 @@ export function createPolicyWorkspace(): AppWorkspace {
       const jurisdictions = [...new Set(entries.map((entry) => entry.jurisdiction).filter(Boolean))];
       const categories = [...new Set(entries.flatMap((entry) => entry.riskCategories ?? []))].sort();
 
-      type PolicyTab = 'goods' | 'registry' | 'monitor';
+      type PolicyTab = 'goods' | 'registry' | 'proposals' | 'monitor';
       let activeTab: PolicyTab = 'goods';
       const tabClass = (tab: PolicyTab): string => `rs-tab${activeTab === tab ? ' active' : ''}`;
       const goodsRows = buildGoodsMeasures(STRATEGIC_GOODS, entries, acts);
@@ -206,6 +207,7 @@ export function createPolicyWorkspace(): AppWorkspace {
           <div class="rs-tabs" role="tablist">
             <button class="${tabClass('goods')}" data-tab="goods" role="tab">Beni × misure</button>
             <button class="${tabClass('registry')}" data-tab="registry" role="tab">Registro delle misure</button>
+            <button class="${tabClass('proposals')}" data-tab="proposals" role="tab">Proposte<span class="rs-chip-count" id="rsProposalCount"></span></button>
             <button class="${tabClass('monitor')}" data-tab="monitor" role="tab">Atti UE recenti</button>
           </div>
 
@@ -261,6 +263,11 @@ export function createPolicyWorkspace(): AppWorkspace {
             <p class="rs-meta">Registro datato: misura × codici NC × origini × date × canali × stato. I campi non scritti nel testo della voce restano "da verificare". In evidenza le misure in scadenza entro 30 giorni. Seleziona una riga per il dettaglio.</p>
             <section id="rsPolicyList"></section>
             <aside class="rs-ws-detail rs-pol-detail" id="rsPolicyDetail"></aside>
+          </div>
+
+          <div class="rs-tab-panel" data-panel="proposals" hidden><div class="rs-tab-sources">Fonti dei dati ${sourceInfoSlot('policy.proposals')}</div>
+            <p class="rs-meta">Il cancelliere giuridico confronta gli atti UE degli ultimi ${payload.acts?.windowDays ?? 30} giorni con il registro e propone che cosa aggiornare. Legge solo il titolo e riconosce il bene da un codice NC o da una parola chiave: ogni proposta va controllata sul testo. Approvare registra la decisione e, dove possibile, prepara una bozza; il registro e la vulnerabilità doganale non cambiano finché la voce non viene verificata e aggiunta al file del registro. Una proposta non decisa esce dall'elenco quando l'atto supera la finestra.</p>
+            <div id="rsPolicyProposals"></div>
           </div>
 
           <div class="rs-tab-panel" data-panel="monitor" hidden><div class="rs-tab-sources">Fonti dei dati ${sourceInfoSlot('policy.monitor')}</div>
@@ -406,6 +413,20 @@ export function createPolicyWorkspace(): AppWorkspace {
       // Legacy n8n workflow 06 items, shown only if it ever pushes something.
       monitorEl.innerHTML = monitor.length ? `<h3>Dal workflow n8n 06</h3>${monitor.map(monitorCard).join('')}` : '';
       renderActs();
+
+      const proposalsEl = root.querySelector<HTMLElement>('#rsPolicyProposals');
+      const proposalCount = root.querySelector<HTMLElement>('#rsProposalCount');
+      if (proposalsEl) {
+        void mountProposals(proposalsEl, {
+          acts: payload.acts ? [...acts, ...(payload.acts.clerkItems ?? [])] : null,
+          noticesRead: payload.acts?.noticesRead === true,
+          entries,
+          goodChip,
+          onPending: (n) => {
+            if (proposalCount) proposalCount.textContent = n === null ? '' : String(n);
+          },
+        });
+      }
 
       renderList();
       renderDetail();

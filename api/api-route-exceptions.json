@@ -869,6 +869,13 @@
       "reason": "Risk Sentinel PhD trigger layer: USGS ShakeMap intensity sampled at the critical nodes, read from Redis (scripts/seed-thesis-shakemap.mjs). Shown next to the expected intensity in the Trigger monitor; it does not change the node state.",
       "owner": "@SebastienMelki",
       "removal_issue": null
+    },
+    {
+      "path": "api/policy/proposals.js",
+      "category": "ops-admin",
+      "reason": "Risk Sentinel PhD policy register: human decisions (admin only) on the updates proposed by the legal clerk. Records who decided what and when; never edits data/policy-registry.json.",
+      "owner": "@SebastienMelki",
+      "removal_issue": null
     }
   ]
 }
