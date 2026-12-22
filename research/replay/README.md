@@ -37,5 +37,5 @@ The definitions are those of Chapter 3 ("Evaluation protocol for Year 2") and of
 ## Known limits
 
 - The engine has no source for anthropogenic triggers: for *Ever Given* and the Red Sea F1 and F2 are zero by construction wherever they can be computed.
-- GDACS gives one point per event. A drought is placed at the centroid of all the countries it covers, a cyclone at its last position, so the 300 km rule can miss a node inside the affected area (Panama 2023-24). Alert levels are the final ones, not those known at the time.
+- GDACS gives one point per event. A drought is placed at the centroid of all the countries it covers, a cyclone at its last position, so the 300 km rule can miss a node inside the affected area (Panama 2023-24). Alert levels are the final ones, not those known at the time. Because the event is dated at its start (`gdacs: event-fromdate`), a cyclone alarm uses a final position that was not known on that date: lead times on typhoons (about 5 days for Gaemi and Krathon, 2024) are not real warning times.
 - `shakemap-hualien.json` holds the maximum of the map, which is not the intensity at the nodes; the node comparison therefore reports the predicted intensity only.
