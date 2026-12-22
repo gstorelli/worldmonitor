@@ -23,6 +23,14 @@ export interface DisruptionDatingOptions {
   persistenceDays?: number;
   recoveryFraction?: number;
   recoveryDays?: number;
+  /**
+   * `trailing-median` (default, primary) or `same-weeks-previous-years` (protocol
+   * sensitivity): median of x_n over the 7 days centred on the same weekday 52 and
+   * 104 weeks before (for `baselineYears` = 2). The days without the full number
+   * of previous years have no baseline and are not dated.
+   */
+  baselineKind?: 'trailing-median' | 'same-weeks-previous-years';
+  baselineYears?: number;
 }
 
 export interface DisruptionEpisode {
@@ -63,6 +71,8 @@ export function detectDisruptions(
   const persistenceDays = opts.persistenceDays ?? 3;
   const recoveryFraction = opts.recoveryFraction ?? 0.5;
   const recoveryDays = opts.recoveryDays ?? 3;
+  const sameWeeks = opts.baselineKind === 'same-weeks-previous-years';
+  const baselineYears = opts.baselineYears ?? 2;
 
   const series = rawSeries
     .filter((p) => typeof p.date === 'string' && Number.isFinite(p.total) && p.total >= 0)
@@ -91,11 +101,19 @@ export function detectDisruptions(
     if (x === null || x === undefined) continue;
 
     const baseSlice: number[] = [];
-    for (let k = i - fromDays; k <= i - toDays; k++) {
-      const bVal = smoothed[k];
-      if (bVal !== null && bVal !== undefined && Number.isFinite(bVal)) baseSlice.push(bVal);
+    const addBaseline = (from: number, to: number) => {
+      for (let k = from; k <= to; k++) {
+        const bVal = smoothed[k];
+        if (bVal !== null && bVal !== undefined && Number.isFinite(bVal)) baseSlice.push(bVal);
+      }
+    };
+    if (sameWeeks) {
+      if (i - 364 * baselineYears - 3 < 0) continue;
+      for (let y = 1; y <= baselineYears; y++) addBaseline(i - 364 * y - 3, i - 364 * y + 3);
+    } else {
+      addBaseline(i - fromDays, i - toDays);
     }
-    if (baseSlice.length < 14) continue;
+    if (baseSlice.length < (sameWeeks ? 7 * baselineYears : 14)) continue;
     const b = median(baseSlice);
     if (!(b > 0)) continue;
 
