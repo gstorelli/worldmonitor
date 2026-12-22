@@ -12,6 +12,7 @@ import {
   buildCountryRecords,
   validateGasCountries,
   buildLngVulnerabilityIndex,
+  gasZipUrlFromIndex,
 } from '../scripts/seed-jodi-gas.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -20,6 +21,26 @@ const FIXTURE_DIR = resolve(__dirname, 'fixtures');
 describe('CANONICAL_KEY', () => {
   it('is energy:jodi-gas:v1:_countries', () => {
     assert.equal(CANONICAL_KEY, 'energy:jodi-gas:v1:_countries');
+  });
+});
+
+describe('gasZipUrlFromIndex', () => {
+  it('builds the URL of the current publication', () => {
+    assert.equal(gasZipUrlFromIndex({
+      publicationId: 32,
+      files: [
+        { filename: 'ivt.zip', format: 'IVT' },
+        { filename: 'GAS_world_NewFormat.zip', format: 'CSV' },
+      ],
+    }), 'https://www.jodidata.org/jodi-publisher/gas/32/GAS_world_NewFormat.zip');
+  });
+
+  it('rejects an unusable index instead of falling back to an old release', () => {
+    for (const index of [null, {}, { publicationId: 32, files: [] },
+      { publicationId: '../x', files: [{ filename: 'a.zip', format: 'CSV' }] },
+      { publicationId: 32, files: [{ filename: '../a.zip', format: 'CSV' }] }]) {
+      assert.throws(() => gasZipUrlFromIndex(index), /no usable CSV release/);
+    }
   });
 });
 

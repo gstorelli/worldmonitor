@@ -11,9 +11,13 @@ import {
 
 const OFAC_ACCEPT = 'application/xml, text/xml, */*';
 const OFAC_SIGNED_DOWNLOAD_TIMEOUT_MS = 45_000;
+// Budget for streaming the XML once the headers have arrived. The SDN file is
+// over 100 MB: one 45 s limit on connection and body together cut healthy but
+// slow downloads on the VPS (22/12/2026, every attempt). Two bodies fit in the
+// seeder's 480 s fetch phase.
+export const OFAC_BODY_TIMEOUT_MS = 210_000;
 // Native fetch follows the bootstrap redirect before returning the streaming
-// XML Response, so this signal remains attached during body consumption. Keep
-// the healthy direct path on the full bounded download budget.
+// XML Response, so this bounds connection, redirect and headers.
 const OFAC_DIRECT_TIMEOUT_MS = OFAC_SIGNED_DOWNLOAD_TIMEOUT_MS;
 const OFAC_PROXY_TIMEOUT_MS = 10_000;
 const OFAC_PROXY_BOOTSTRAP_MAX_BYTES = 64 * 1024;
@@ -50,15 +54,25 @@ async function fetchDirectWithRetry(url, {
   maxAttempts,
   sleepFn,
   timeoutMs,
+  bodyTimeoutMs,
 }) {
   let lastError;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const controller = new AbortController();
+    const abortAfter = (ms, phase) => setTimeout(() => {
+      controller.abort(new DOMException(`OFAC ${phase} timed out after ${ms}ms`, 'TimeoutError'));
+    }, ms);
+    const headerTimer = abortAfter(timeoutMs, 'response headers');
     try {
       const response = await fetchFn(url, {
         headers: { 'User-Agent': CHROME_UA, Accept: OFAC_ACCEPT },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: controller.signal,
       });
-      if (response.ok) return response;
+      if (response.ok) {
+        // The signal stays attached while the caller consumes the body.
+        abortAfter(bodyTimeoutMs, 'body download').unref?.();
+        return response;
+      }
       const error = httpRetryError(response, { maxRetryAfterMs: 5_000 });
       try {
         await response.body?.cancel();
@@ -70,6 +84,8 @@ async function fetchDirectWithRetry(url, {
       lastError = error;
       if (error?.nonRetryable || attempt === maxAttempts) break;
       await sleepFn(Math.max(500 * attempt, error.retryAfterMs ?? 0));
+    } finally {
+      clearTimeout(headerTimer);
     }
   }
   throw lastError;
@@ -138,6 +154,8 @@ export async function fetchOfacSourceResponse(sourceUrl, {
   proxyFetchFn = proxyFetch,
   proxyUrl = resolveOfacProxyUrl(),
   sleepFn = sleep,
+  headerTimeoutMs = OFAC_DIRECT_TIMEOUT_MS,
+  bodyTimeoutMs = OFAC_BODY_TIMEOUT_MS,
 } = {}) {
   let directError;
   try {
@@ -145,7 +163,8 @@ export async function fetchOfacSourceResponse(sourceUrl, {
       fetchFn,
       maxAttempts: OFAC_DIRECT_MAX_ATTEMPTS,
       sleepFn,
-      timeoutMs: OFAC_DIRECT_TIMEOUT_MS,
+      timeoutMs: headerTimeoutMs,
+      bodyTimeoutMs,
     });
   } catch (error) {
     directError = error;
@@ -165,6 +184,7 @@ export async function fetchOfacSourceResponse(sourceUrl, {
       maxAttempts: OFAC_DIRECT_MAX_ATTEMPTS,
       sleepFn,
       timeoutMs: OFAC_SIGNED_DOWNLOAD_TIMEOUT_MS,
+      bodyTimeoutMs,
     });
   } catch (error) {
     // The helper owns the complete bounded recovery ladder. Do not let

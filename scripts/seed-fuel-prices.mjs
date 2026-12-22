@@ -2,6 +2,7 @@
 
 import ExcelJS from 'exceljs';
 import { loadEnvFile, CHROME_UA, runSeed, readSeedSnapshot, getSharedFxRates, SHARED_FX_FALLBACKS, resolveProxyForConnect, httpsProxyFetchRaw } from './_seed-utils.mjs';
+import { EIA_HEADERS, describeEiaRefusal } from './_eia-http.mjs';
 
 loadEnvFile(import.meta.url);
 
@@ -267,10 +268,10 @@ export async function fetchUS_EIA({ baseDelayMs } = {}) {
     // so a single unretried blip rejects the whole publish — retry transient errors.
     const resp = await withFuelRetry('US', async () => {
       const r = await globalThis.fetch(url, {
-        headers: { 'User-Agent': CHROME_UA },
+        headers: EIA_HEADERS,
         signal: AbortSignal.timeout(20000),
       });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) throw new Error(await describeEiaRefusal(r));
       return r;
     }, { baseDelayMs });
     const data = await resp.json();
