@@ -80,9 +80,11 @@ export function parseUsgsShakeMapSummary(detailGeoJson: unknown): ShakeMapSummar
 }
 
 /**
- * Compares observed ShakeMap MMI (either global event maxmmi or site-sampled
- * MMI at the node coordinates) against the Allen et al. (2012) IPE prediction
- * and reports whether switching to observed shaking flips the node gate.
+ * Compares the ShakeMap MMI at the node against the Allen et al. (2012) IPE
+ * prediction and reports whether switching to it would flip the node gate.
+ * `observedMmi` must be sampled from the grid at the node coordinates
+ * (scripts/_shakemap.mjs): the event-wide `maxMmi` is the maximum of the map,
+ * near the epicentre, and is not comparable with the intensity at a node.
  */
 export function compareShakeMapWithIpe(
   node: Pick<ThesisNode, 'id' | 'lat' | 'lon'> & { goods?: readonly string[] },

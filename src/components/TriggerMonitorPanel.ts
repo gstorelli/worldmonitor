@@ -1,11 +1,13 @@
 import { Panel } from './Panel';
 import { escapeHtml } from '@/utils/sanitize';
 import { t } from '@/services/i18n';
-import { TRIGGER_WORKING_RULES } from '@/config/thesis-model';
+import { THESIS_NODES, TRIGGER_WORKING_RULES } from '@/config/thesis-model';
 import { getThesisSnapshot, onThesisSnapshot, type ThesisSnapshot } from '@/services/thesis/snapshot';
-import type { NodeTriggerMatch } from '@/services/thesis/risk-chain';
+import type { NodeTriggerMatch, TriggerEvent } from '@/services/thesis/risk-chain';
+import { findShakeMap, intensitiesAtNodes } from '@/services/thesis/shakemap';
 import { sequencesGardnerKnopoff } from '@/services/thesis/engine';
-import { ago, eventIntensity, kindIcon, nodeName, sourceLink } from './thesis-ui';
+import { formatTime } from '@/utils';
+import { ago, eventIntensity, kindIcon, formatMmi, nodeName, sourceLink } from './thesis-ui';
 
 const REFRESH_MS = 10 * 60_000;
 
@@ -110,6 +112,49 @@ export class TriggerMonitorPanel extends Panel {
     return out.sort((a, b) => b.match.event.time - a.match.event.time);
   }
 
+  /**
+   * Expected intensity at the nodes of one earthquake, next to the USGS ShakeMap
+   * value when there is one. In the sequence view this is the mainshock only.
+   */
+  private intensityBlock(s: ThesisSnapshot, e: TriggerEvent): string {
+    const record = findShakeMap(e, s.shakemap.events);
+    const values = intensitiesAtNodes(e, THESIS_NODES, record);
+    if (!values.length) return '';
+    const label = (key: string, params?: Record<string, string>) => escapeHtml(t(`components.thesis.triggers.intensity.${key}`, params));
+    const mmi = (v: number | null) => (v === null ? '—' : formatMmi(v));
+    if (!record || record.error) {
+      const state = record ? 'unread' : s.shakemap.status === 'unavailable' ? 'unavailable' : 'none';
+      const list = values.map((v) => `${escapeHtml(nodeName(v.nodeId))} ${mmi(v.expected)}`).join(', ');
+      return `<div class="thesis-muted">${label('expected')}: ${list} · ${label(state)}</div>`;
+    }
+    const caption = sourceLink(
+      record.version
+        ? t('components.thesis.triggers.intensity.version', { version: record.version })
+        : t('components.thesis.triggers.intensity.versionUnknown'),
+      record.url ?? undefined,
+    );
+    const provenance = [
+      caption,
+      ...(record.mapStatus ? [escapeHtml(record.mapStatus.toLowerCase())] : []),
+      ...(record.processedAt && Number.isFinite(Date.parse(record.processedAt)) ? [ago(Date.parse(record.processedAt))] : []),
+    ].join(' · ');
+    const lines = values
+      .map((v) => {
+        const delta = v.delta === null ? '' : ` <span class="thesis-muted">(${v.delta > 0 ? '+' : ''}${formatMmi(v.delta)})</span>`;
+        return `<tr><td>${escapeHtml(nodeName(v.nodeId))}</td><td>${mmi(v.expected)}</td><td>${v.shakemap === null ? label('outside') : `${mmi(v.shakemap)}${delta}`}</td></tr>`;
+      })
+      .join('');
+    return `<table class="thesis-intensity"><thead><tr><th>MMI</th><th>${label('expected')}</th><th>${label('shakemap')}</th></tr></thead><tbody>${lines}</tbody></table>
+      <div class="thesis-muted">${provenance}</div>`;
+  }
+
+  private intensityFooter(s: ThesisSnapshot): string {
+    const { status, generatedAt } = s.shakemap;
+    if (status === 'unavailable' || !generatedAt) return t('components.thesis.triggers.intensity.footerUnavailable');
+    const when = formatTime(new Date(generatedAt));
+    return t(`components.thesis.triggers.intensity.${status === 'ok' ? 'footerOk' : 'footerStale'}`, { when });
+  }
+
   private render(): void {
     const s = this.snapshot;
     if (!s) return;
@@ -127,11 +172,12 @@ export class TriggerMonitorPanel extends Panel {
               .sort((a, b) => a.km - b.km)
               .map((n) => `${escapeHtml(nodeName(n.id))} <span class="thesis-muted">${Math.round(n.km)} km</span>`)
               .join(', ');
-            return `<tr class="thesis-row${significant ? ' thesis-row-assess' : ''}" data-lat="${e.lat}" data-lon="${e.lon}">
+            const intensity = this.intensityBlock(s, e);
+            return `<tr class="thesis-row${intensity ? ' thesis-row-split' : ''}${significant ? ' thesis-row-assess' : ''}" data-lat="${e.lat}" data-lon="${e.lon}">
               <td>${kindIcon(e.kind)} <b>${eventIntensity(e)}</b>${typeof e.depthKm === 'number' ? `<br><span class="thesis-muted">${Math.round(e.depthKm)} km ${escapeHtml(t('components.thesis.depth'))}</span>` : ''}</td>
               <td>${where}<br><span class="thesis-muted">${escapeHtml(e.title)}</span>${seqNote}</td>
               <td class="thesis-nowrap">${ago(e.time)}<br><span class="thesis-muted">${sourceLink(e.source, e.url)}</span></td>
-            </tr>`;
+            </tr>${intensity ? `<tr class="thesis-row${significant ? ' thesis-row-assess' : ''}" data-lat="${e.lat}" data-lon="${e.lon}"><td colspan="3">${intensity}</td></tr>` : ''}`;
           })
           .join('')
       : `<tr><td colspan="3" class="thesis-muted thesis-empty">${escapeHtml(t('components.thesis.triggers.none', { radius: String(TRIGGER_WORKING_RULES.radiusKm) }))}</td></tr>`;
@@ -158,7 +204,7 @@ export class TriggerMonitorPanel extends Panel {
             natural: String(s.naturalCount),
             radius: String(TRIGGER_WORKING_RULES.radiusKm),
           }),
-        )}</div>
+        )}<br>${escapeHtml(this.intensityFooter(s))}</div>
       </div>`);
   }
 }

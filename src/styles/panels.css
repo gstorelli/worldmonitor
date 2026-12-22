@@ -3140,6 +3140,22 @@ a.hub-top-story {
   white-space: nowrap;
 }
 
+.thesis-intensity {
+  border-collapse: collapse;
+  margin: 0 0 2px;
+  font-size: 11px;
+}
+
+.thesis-table .thesis-row-split td {
+  border-bottom: 0;
+}
+
+.thesis-table .thesis-intensity th,
+.thesis-table .thesis-intensity td {
+  padding: 1px 10px 1px 0;
+  border: 0;
+}
+
 .thesis-empty {
   text-align: center;
   padding: 14px 6px !important;

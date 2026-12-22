@@ -6,6 +6,10 @@ Ogni merge su `main` ripubblica la produzione (`risksentinel.opencyber.org`). Ch
 
 Formato di ogni voce: numero della PR, cosa cambia per chi usa il portale, eventuale azione sul server dopo il merge.
 
+## 22 dicembre 2026
+
+- **#PRNUM**: nel Monitor inneschi ogni terremoto mostra l'intensità attesa ai nodi (Allen et al. 2012) e, quando esiste, quella della ShakeMap USGS letta alle coordinate del nodo, con lo scarto, la versione, lo stato e la data della mappa. È il primo modulo 4.0 collegato al portale (`shakemap-sentinel.ts`, #101). Le mancanze sono dichiarate: nessuna ShakeMap associata, mappa non letta, nodo fuori mappa, fonte non disponibile o non aggiornata. Anche la ShakeMap è una stima e il confronto non cambia lo stato del nodo; nessun punteggio combinato. Nuovi: `scripts/seed-thesis-shakemap.mjs` (ogni ora nel livello `thesis`, chiave `thesis:shakemap:v1`), `/api/thesis/shakemap`, controllo in `/api/health`. Sul server: nessuna azione, il seeder parte da solo dopo il deploy; finché non ha finito, `/api/health` può segnalare `thesisShakemap` vuoto.
+
 ## 10 dicembre 2026
 
 - **#103**: completati il Cancelliere Giuridico con coda a quattro occhi su GU UE serie L/C (`src/services/thesis/agents/legal-clerk.ts`, `#205`), la datazione PortWatch e analisi di sensibilità (`disruption-dating.ts`), lo script completo di replay 2019–2024 + ShakeMap + GSA (`research/replay/run-replay-v1.mts`), la frontiera pulita indipendente `rs-core` (`src/services/thesis/rs-core.ts` + `tests/rs-core-isolation.test.mts`, `#116`), il workflow CI notturno `.github/workflows/replay-nightly.yml` (`#207`) e l'esclusione di `.env` in `.dockerignore` (`#136`).
