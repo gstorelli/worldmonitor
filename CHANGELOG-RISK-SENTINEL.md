@@ -6,6 +6,10 @@ Ogni merge su `main` ripubblica la produzione (`risksentinel.opencyber.org`). Ch
 
 Formato di ogni voce: numero della PR, cosa cambia per chi usa il portale, eventuale azione sul server dopo il merge.
 
+## 22 dicembre 2026
+
+- **#105**: corretto lo stato DEGRADED ricorrente di `/api/health`. Le schede delle correlazioni scadevano dopo 20 minuti ma si ricalcolavano una volta l'ora: ora girano ogni 20 minuti (livello `quotes`) e durano 90 minuti, con soglia di allarme invariata (30). Terremoti e notizie, aggiornati ogni ora, non vengono più scartati dopo 30 minuti da correlazioni e segnali incrociati. Il controllo GDELT segue la cadenza oraria del server (90 minuti invece di 45). JODI: il petrolio legge anche il file dell'anno in corso (`primaryyear2026.csv`) e il gas la pubblicazione corrente invece di quella fissa di marzo; i dati passano rispettivamente da dicembre 2025 e gennaio 2026 a ottobre 2026. Nuovo `tests/seed-cadence-budgets.test.mjs`. Sul server, dopo il merge: nulla per questi punti (i seeder modificati ripartono da soli); restano da controllare a parte la chiave EIA e lo scaricamento OFAC.
+
 ## 10 dicembre 2026
 
 - **#103**: completati il Cancelliere Giuridico con coda a quattro occhi su GU UE serie L/C (`src/services/thesis/agents/legal-clerk.ts`, `#205`), la datazione PortWatch e analisi di sensibilità (`disruption-dating.ts`), lo script completo di replay 2019–2024 + ShakeMap + GSA (`research/replay/run-replay-v1.mts`), la frontiera pulita indipendente `rs-core` (`src/services/thesis/rs-core.ts` + `tests/rs-core-isolation.test.mts`, `#116`), il workflow CI notturno `.github/workflows/replay-nightly.yml` (`#207`) e l'esclusione di `.env` in `.dockerignore` (`#136`).

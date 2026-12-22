@@ -4,7 +4,7 @@
 # Cron stays dumb (cadence only); the sequencing lives here so it is versioned
 # and reviewable:
 #
-#   ./scripts/seed-cron.sh quotes   # quotes, commodities, energy prices, cross-source (every 20')
+#   ./scripts/seed-cron.sh quotes   # quotes, commodities, energy prices, cross-source, correlation (every 20')
 #   ./scripts/seed-cron.sh intel    # insights -> forecasts -> correlation (hourly)
 #   ./scripts/seed-cron.sh signals  # gdelt-intel, PortWatch disruptions, chokepoints, FX (hourly)
 #   ./scripts/seed-cron.sh slow     # sanctions + UCDP + EU acts          (every 6h)
@@ -81,6 +81,9 @@ case "$TIER" in
     # runs left them expired most of the time (health EMPTY). Both take seconds.
     run seed-economy.mjs 240
     run cross-source 240
+    # Correlation cards (22/12/2026): health budget 30 min, so the hourly intel
+    # run alone cannot keep them fresh. Redis-only, takes seconds.
+    run seed-correlation.mjs 240
     ;;
   intel)
     # Ordered on purpose: forecasts and correlation both read a fresh news:insights.

@@ -30,7 +30,10 @@ export const KEY_PREFIX = 'energy:jodi-gas:v1:';
 export const LNG_VULNERABILITY_KEY = 'energy:lng-vulnerability:v1';
 export const GAS_TTL = 3_024_000;
 
-const ZIP_URL = 'https://www.jodidata.org/jodi-publisher/gas/17/GAS_world_NewFormat.zip';
+// JODI publishes each monthly release under a new publication id, listed by the
+// index its own download page reads. A hardcoded id serves that release forever.
+const PUBLICATION_INDEX_URL = 'https://api.publisher.jodidata.org/web/files/gas';
+const PUBLICATION_BASE_URL = 'https://www.jodidata.org/jodi-publisher/gas/';
 const CSV_FILENAME = 'STAGING_world_NewFormat.csv';
 const UNIT_FILTER = 'TJ';
 export const MIN_COUNTRIES = 50;
@@ -258,9 +261,35 @@ function findZipEntry(buf, filename) {
   return null;
 }
 
-async function fetchAndParseCsv() {
-  console.log(`  Fetching JODI Gas ZIP from ${ZIP_URL}`);
-  const resp = await fetch(ZIP_URL, {
+/**
+ * Download URL of the current gas release. Throws on an unusable index: the
+ * seeder then keeps the last-good snapshot, never an older release.
+ *
+ * @param {any} index
+ */
+export function gasZipUrlFromIndex(index) {
+  const id = index?.publicationId;
+  const files = Array.isArray(index?.files) ? index.files : [];
+  const filename = files.find((/** @type {any} */ f) => f?.format === 'CSV')?.filename;
+  if (!Number.isInteger(id) || id <= 0 || typeof filename !== 'string' || !/^[\w.-]+\.zip$/i.test(filename)) {
+    throw new Error('JODI Gas publication index has no usable CSV release');
+  }
+  return `${PUBLICATION_BASE_URL}${id}/${filename}`;
+}
+
+async function resolveGasZipUrl() {
+  const resp = await fetch(PUBLICATION_INDEX_URL, {
+    headers: { 'User-Agent': CHROME_UA, Accept: 'application/json' },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!resp.ok) throw new Error(`JODI Gas publication index failed: HTTP ${resp.status}`);
+  return gasZipUrlFromIndex(await resp.json());
+}
+
+export async function fetchAndParseCsv() {
+  const zipUrl = await resolveGasZipUrl();
+  console.log(`  Fetching JODI Gas ZIP from ${zipUrl}`);
+  const resp = await fetch(zipUrl, {
     headers: { 'User-Agent': CHROME_UA, 'Accept-Encoding': 'identity' },
     signal: AbortSignal.timeout(120_000),
   });

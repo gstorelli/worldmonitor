@@ -785,10 +785,13 @@ describe('gdelt materializer freshness constants stay in lockstep (#5864)', () =
       /gdeltIntel:\s*\{\s*key:\s*'seed-meta:intelligence:gdelt-intel',\s*maxStaleMin:\s*(\d+)/,
     );
     assert.ok(healthEntry, 'api/health.js must gate gdeltIntel on the seed-meta key');
-    assert.equal(
-      Number(healthEntry[1]),
-      maxStaleMin,
-      'api/health.js and RUN_SEED_OPTS must use the same staleness budget',
+    // Fork: production does not run this Railway materializer; the hourly
+    // `signals` tier of scripts/seed-cron.sh writes the key, so health allows
+    // 90 min (tests/seed-cadence-budgets.test.mjs) and never less than this one.
+    const healthMaxStaleMin = Number(healthEntry[1]);
+    assert.ok(
+      healthMaxStaleMin >= maxStaleMin,
+      'api/health.js must not be stricter than RUN_SEED_OPTS',
     );
 
     const seedHealthSrc = read('../api/seed-health.js');
@@ -798,9 +801,9 @@ describe('gdelt materializer freshness constants stay in lockstep (#5864)', () =
     assert.ok(seedHealthEntry, 'api/seed-health.js must track the materializer');
     const intervalMin = Number(seedHealthEntry[1]);
     assert.ok(
-      intervalMin * 2 >= maxStaleMin && intervalMin * 2 <= maxStaleMin + cronMin,
+      intervalMin * 2 >= healthMaxStaleMin && intervalMin * 2 <= healthMaxStaleMin + cronMin,
       `seed-health intervalMin ${intervalMin} (alerts at ${intervalMin * 2}min) must track`
-      + ` the ${maxStaleMin}min health budget, not the retired 4h cron`,
+      + ` the ${healthMaxStaleMin}min health budget, not the retired 4h cron`,
     );
   });
 

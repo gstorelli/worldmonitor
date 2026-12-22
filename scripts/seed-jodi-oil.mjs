@@ -322,7 +322,12 @@ async function fetchCsv(url) {
     headers: { 'User-Agent': CHROME_UA, Accept: 'text/csv,text/plain,*/*' },
     signal: AbortSignal.timeout(30_000),
   });
-  if (!resp.ok) throw new Error(`JODI CSV fetch failed: HTTP ${resp.status} for ${url}`);
+  if (!resp.ok) {
+    throw Object.assign(new Error(`JODI CSV fetch failed: HTTP ${resp.status} for ${url}`), {
+      status: resp.status,
+      nonRetryable: resp.status === 404,
+    });
+  }
   return resp.text();
 }
 
@@ -364,21 +369,41 @@ export function jodiSourceYears(now = new Date()) {
   };
 }
 
+/**
+ * JODI names a closed year `<year>.csv` and the year in progress
+ * `primaryyear<year>.csv` / `secondaryyear<year>.csv`. Asking only for the
+ * first froze this dataset at December of the prior year. The rename happens at
+ * an unannounced date, so every year tries both names.
+ */
+export function jodiCsvUrls(kind, year) {
+  return [`${JODI_BASE}${kind}/${year}.csv`, `${JODI_BASE}${kind}/${kind}year${year}.csv`];
+}
+
+export async function fetchYearCsv(kind, year, fetchFn = fetchCsv) {
+  const [closedYearUrl, yearToDateUrl] = jodiCsvUrls(kind, year);
+  try {
+    return await withRetry(() => fetchFn(closedYearUrl), 2, 2000);
+  } catch (err) {
+    if (err?.status !== 404) throw err;
+    return withRetry(() => fetchFn(yearToDateUrl), 2, 2000);
+  }
+}
+
 async function fetchAllRows() {
   const { currentYear, priorYear, lookbackYear } = jodiSourceYears();
 
   const [primaryCurrent, primaryPrior, secondaryCurrent, secondaryPrior, secondaryLookback] =
     await Promise.all([
-      withRetry(() => fetchCsv(`${JODI_BASE}primary/${currentYear}.csv`), 2, 2000)
+      fetchYearCsv('primary', currentYear)
         .catch(e => { console.warn(`  primary/${currentYear}.csv failed: ${e.message}`); return ''; }),
-      withRetry(() => fetchCsv(`${JODI_BASE}primary/${priorYear}.csv`), 2, 2000)
+      fetchYearCsv('primary', priorYear)
         .catch(e => { console.warn(`  primary/${priorYear}.csv failed: ${e.message}`); return ''; }),
-      withRetry(() => fetchCsv(`${JODI_BASE}secondary/${currentYear}.csv`), 2, 2000)
+      fetchYearCsv('secondary', currentYear)
         .catch(e => { console.warn(`  secondary/${currentYear}.csv failed: ${e.message}`); return ''; }),
-      withRetry(() => fetchCsv(`${JODI_BASE}secondary/${priorYear}.csv`), 2, 2000)
+      fetchYearCsv('secondary', priorYear)
         .catch(e => { console.warn(`  secondary/${priorYear}.csv failed: ${e.message}`); return ''; }),
       // Optional: its absence only withholds the demand change, never the seed.
-      withRetry(() => fetchCsv(`${JODI_BASE}secondary/${lookbackYear}.csv`), 2, 2000)
+      fetchYearCsv('secondary', lookbackYear)
         .catch(e => { console.warn(`  secondary/${lookbackYear}.csv failed: ${e.message}`); return ''; }),
     ]);
 

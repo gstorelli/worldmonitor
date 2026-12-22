@@ -11,7 +11,12 @@ import {
 loadEnvFile(import.meta.url);
 
 const CANONICAL_KEY = 'correlation:cards-bootstrap:v1';
-const CACHE_TTL = 1200; // 20min — outlives maxStaleMin:15 with buffer (cron runs every 5min)
+// Fork cadence: every 20 min in the `quotes` tier of scripts/seed-cron.sh. Must
+// outlive the 30 min health budget (api/health.js), so a late run degrades to
+// STALE_SEED instead of an EMPTY crit, and cover several missed ticks. The
+// upstream 20 min was written for a 5 min cron: on an hourly run the cards were
+// gone for two thirds of every hour.
+export const CACHE_TTL = 5400; // 90min
 const MIN_CORRELATION_CARDS = 1;
 const CORRELATION_CARD_DOMAINS = ['military', 'escalation', 'economic', 'disaster'];
 
@@ -22,17 +27,18 @@ const CORRELATION_CARD_DOMAINS = ['military', 'escalation', 'economic', 'disaste
 // `computedAt: Date.now()`. Every value here is that source's own
 // `maxStaleMin`, not a number chosen at this call site; the five keys shared
 // with seed-cross-source-signals.mjs carry the same budgets it uses.
-//
-const INPUT_POLICIES = Object.freeze([
+// Earthquakes and insights run hourly on this fork (90 min): at 30 min they were
+// dropped by most runs. tests/seed-cadence-budgets.test.mjs locks both.
+export const INPUT_POLICIES = Object.freeze([
   { key: 'military:flights:v1', arrayField: 'flights', maxAgeMin: 30, allowLegacyArray: true, usePayloadFetchedAt: true },
   { key: 'military:flights:stale:v1', arrayField: 'flights', maxAgeMin: 30, allowLegacyArray: true, usePayloadFetchedAt: true },
   { key: 'unrest:events:v1', arrayField: 'events', maxAgeMin: 120, allowLegacyArray: true },
   { key: 'infra:outages:v1', arrayField: 'outages', maxAgeMin: 30, allowLegacyArray: true },
-  { key: 'seismology:earthquakes:v1', arrayField: 'earthquakes', maxAgeMin: 30, allowLegacyArray: true },
+  { key: 'seismology:earthquakes:v1', arrayField: 'earthquakes', maxAgeMin: 90, allowLegacyArray: true },
   { key: 'market:stocks-bootstrap:v1', arrayField: 'quotes', maxAgeMin: 30 },
   { key: 'market:commodities-bootstrap:v1', arrayField: 'quotes', maxAgeMin: 30 },
   { key: 'market:crypto:v1', arrayField: 'quotes', maxAgeMin: 30 },
-  { key: 'news:insights:v1', arrayField: 'topStories', maxAgeMin: 30 },
+  { key: 'news:insights:v1', arrayField: 'topStories', maxAgeMin: 90 },
 ]);
 
 export const INPUT_KEYS = INPUT_POLICIES.map(({ key }) => key);
@@ -940,7 +946,7 @@ if (process.argv[1]?.endsWith('seed-correlation.mjs')) {
   
     declareRecords,
     schemaVersion: 1,
-    maxStaleMin: 15,
+    maxStaleMin: 30,
   }).catch((err) => {
     const _cause = err.cause ? ` (cause: ${err.cause.message || err.cause.code || err.cause})` : ''; console.error('FATAL:', (err.message || err) + _cause);
     process.exit(1);
