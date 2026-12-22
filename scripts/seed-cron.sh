@@ -4,7 +4,7 @@
 # Cron stays dumb (cadence only); the sequencing lives here so it is versioned
 # and reviewable:
 #
-#   ./scripts/seed-cron.sh quotes   # quotes, commodities, energy prices, cross-source (every 20')
+#   ./scripts/seed-cron.sh quotes   # quotes, commodities, energy prices, cross-source, correlation (every 20')
 #   ./scripts/seed-cron.sh intel    # insights -> forecasts -> correlation (hourly)
 #   ./scripts/seed-cron.sh signals  # gdelt-intel, PortWatch disruptions, chokepoints, FX (hourly)
 #   ./scripts/seed-cron.sh slow     # sanctions + UCDP + EU acts          (every 6h)
@@ -70,7 +70,10 @@ case "$TIER" in
       esac
       if [ ! -f "${REPO_PATH}/scripts/${name}" ]; then echo "skip ${name}: deleted"; continue; fi
       if out_of_scope "$name"; then echo "skip ${name}: out of scope"; continue; fi
-      run "$name" 300
+      case "$name" in
+        seed-sanctions-pressure.mjs) run "$name" 540 ;; # see the slow tier
+        *) run "$name" 300 ;;
+      esac
     done
     ;;
   quotes)
@@ -81,6 +84,9 @@ case "$TIER" in
     # runs left them expired most of the time (health EMPTY). Both take seconds.
     run seed-economy.mjs 240
     run cross-source 240
+    # Correlation cards (22/12/2026): health budget 30 min, so the hourly intel
+    # run alone cannot keep them fresh. Redis-only, takes seconds.
+    run seed-correlation.mjs 240
     ;;
   intel)
     # Ordered on purpose: forecasts and correlation both read a fresh news:insights.
@@ -97,7 +103,9 @@ case "$TIER" in
     ;;
   slow)
     # Exact file name: the 'sanctions' substring would also match seed-eu-sanctions.
-    run seed-sanctions-pressure.mjs 300
+    # 540 s: above the seeder's own 480 s fetch deadline, so a slow OFAC download
+    # ends in its cleanup (lock released, last-good TTL extended), not a SIGKILL.
+    run seed-sanctions-pressure.mjs 540
     run ucdp 240
     # Recent EU acts for the Policy workspace (Publications Office SPARQL).
     run seed-policy-eu-acts.mjs 180
@@ -155,6 +163,9 @@ case "$TIER" in
     run seed-gas-storage-countries.mjs 240
     run seed-jodi-oil.mjs 240
     run seed-jodi-gas.mjs 240
+    # EIA weekly series from the bulk files (22/12/2026, ~60 MB): before the
+    # seeders that read the snapshot.
+    run seed-eia-bulk.mjs 420
     run seed-eia-petroleum.mjs 240
     run seed-energy-spine.mjs 240
     run seed-ember-electricity.mjs 240
@@ -170,7 +181,7 @@ case "$TIER" in
     run seed-climate-zone-normals.mjs 3000
     # Everything without a tier of its own: the weekly catch-all, without the
     # OUT_OF_SCOPE_SEEDERS (defined above).
-    export SEED_SKIP="seed-climate-zone-normals.mjs,seed-trade-flows.mjs,seed-portwatch-port-activity.mjs,seed-bundle-portwatch-port-activity.mjs,seed-fire-detections.mjs,seed-climate-disasters.mjs,seed-gie-gas-storage.mjs,seed-gas-storage-countries.mjs,seed-jodi-oil.mjs,seed-jodi-gas.mjs,seed-eia-petroleum.mjs,seed-economy.mjs,seed-energy-spine.mjs,seed-ember-electricity.mjs,seed-fuel-shortages.mjs,seed-hormuz.mjs,seed-portwatch-disruptions.mjs,seed-bundle-energy-sources.mjs,seed-eu-sanctions.mjs,seed-policy-eu-acts.mjs,seed-eu-trade.mjs,market-quotes,commodity,insights,forecasts,correlation,gdelt-intel,cross-source,chokepoint,ecb-fx,acled,sanctions,ucdp,earthquakes,thesis-triggers,thesis-shakemap,natural-events,climate-anomalies,supply-chain-trade,seed-portwatch.mjs,${OUT_OF_SCOPE_SEEDERS}"
+    export SEED_SKIP="seed-climate-zone-normals.mjs,seed-trade-flows.mjs,seed-portwatch-port-activity.mjs,seed-bundle-portwatch-port-activity.mjs,seed-fire-detections.mjs,seed-climate-disasters.mjs,seed-gie-gas-storage.mjs,seed-gas-storage-countries.mjs,seed-jodi-oil.mjs,seed-jodi-gas.mjs,seed-eia-bulk.mjs,seed-eia-petroleum.mjs,seed-economy.mjs,seed-energy-spine.mjs,seed-ember-electricity.mjs,seed-fuel-shortages.mjs,seed-hormuz.mjs,seed-portwatch-disruptions.mjs,seed-bundle-energy-sources.mjs,seed-eu-sanctions.mjs,seed-policy-eu-acts.mjs,seed-eu-trade.mjs,market-quotes,commodity,insights,forecasts,correlation,gdelt-intel,cross-source,chokepoint,ecb-fx,acled,sanctions,ucdp,earthquakes,thesis-triggers,thesis-shakemap,natural-events,climate-anomalies,supply-chain-trade,seed-portwatch.mjs,${OUT_OF_SCOPE_SEEDERS}"
     run "" 240
     ;;
   *)
