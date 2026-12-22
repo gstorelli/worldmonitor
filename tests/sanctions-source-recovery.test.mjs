@@ -1,7 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 
 import {
+  OFAC_BODY_TIMEOUT_MS,
   fetchOfacSourceResponse,
   resolveOfacProxyUrl,
 } from '../scripts/_sanctions-source.mjs';
@@ -325,5 +328,42 @@ describe('OFAC source transport recovery', () => {
     assert.equal(resolveOfacProxyUrl({ PROXY_URL: 'http://shared-exit.test:9000' }),
       'http://shared-exit.test:9000');
     assert.equal(resolveOfacProxyUrl({}), '');
+  });
+
+  // A real server: the bug was one deadline covering headers and body.
+  async function withSlowBody(run) {
+    const server = createServer((_req, res) => {
+      res.writeHead(200);
+      res.write('<xml>');
+      setTimeout(() => res.end('</xml>'), 400);
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      await run(`http://127.0.0.1:${server.address().port}/`);
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  }
+
+  it('lets a slow body outlive the header deadline', () => withSlowBody(async (url) => {
+    const result = await fetchOfacSourceResponse(url, { headerTimeoutMs: 200, bodyTimeoutMs: 5_000, proxyUrl: '' });
+    assert.equal(await result.text(), '<xml></xml>');
+  }));
+
+  it('still stops a body that exceeds its own deadline', () => withSlowBody(async (url) => {
+    const result = await fetchOfacSourceResponse(url, { headerTimeoutMs: 5_000, bodyTimeoutMs: 100, proxyUrl: '' });
+    await assert.rejects(result.text(), /body download timed out after 100ms/);
+  }));
+
+  it('fits two body downloads in the fetch phase, and the fetch phase in the cron timeout', () => {
+    const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
+    const phaseMs = Number(read('../scripts/seed-sanctions-pressure.mjs')
+      .match(/fetchPhaseTimeoutMs: ([\d_]+)/)[1].replaceAll('_', ''));
+    const cronTimeouts = [...read('../scripts/seed-cron.sh')
+      .matchAll(/seed-sanctions-pressure\.mjs\)? (?:run "\$name" )?(\d+)/g)].map((m) => Number(m[1]));
+    assert.ok(OFAC_BODY_TIMEOUT_MS * 2 < phaseMs);
+    assert.equal(cronTimeouts.length, 2);
+    for (const seconds of cronTimeouts) assert.ok(seconds * 1000 > phaseMs);
   });
 });

@@ -70,7 +70,10 @@ case "$TIER" in
       esac
       if [ ! -f "${REPO_PATH}/scripts/${name}" ]; then echo "skip ${name}: deleted"; continue; fi
       if out_of_scope "$name"; then echo "skip ${name}: out of scope"; continue; fi
-      run "$name" 300
+      case "$name" in
+        seed-sanctions-pressure.mjs) run "$name" 540 ;; # see the slow tier
+        *) run "$name" 300 ;;
+      esac
     done
     ;;
   quotes)
@@ -100,7 +103,9 @@ case "$TIER" in
     ;;
   slow)
     # Exact file name: the 'sanctions' substring would also match seed-eu-sanctions.
-    run seed-sanctions-pressure.mjs 300
+    # 540 s: above the seeder's own 480 s fetch deadline, so a slow OFAC download
+    # ends in its cleanup (lock released, last-good TTL extended), not a SIGKILL.
+    run seed-sanctions-pressure.mjs 540
     run ucdp 240
     # Recent EU acts for the Policy workspace (Publications Office SPARQL).
     run seed-policy-eu-acts.mjs 180

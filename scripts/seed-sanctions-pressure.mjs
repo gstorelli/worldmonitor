@@ -475,6 +475,8 @@ async function fetchSource(source) {
         if (tail) parser.write(tail);
         parser.close();
       } catch (err) {
+        // How far it got tells a slow download from a dead one.
+        console.warn(`  ${source.label}: stopped after ${(bytesReceived / 1024).toFixed(0)}KB in ${Date.now() - t0}ms`);
         reject(err);
       }
     })();
