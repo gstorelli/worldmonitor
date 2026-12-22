@@ -48,3 +48,4 @@ export {
   scenarioOutcome,
 } from './response';
 export * from './agents/index';
+export * from './replay-evaluation';

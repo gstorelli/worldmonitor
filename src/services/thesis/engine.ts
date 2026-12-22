@@ -1,5 +1,5 @@
 /**
- * Risk engine of the thesis chain (v1, Year-2 protocol proposal 0.1).
+ * Risk engine of the thesis chain (v1, Year-2 protocol v1.0).
  *
  * Pure functions, no DOM and no fetch, shared by the platform and by the
  * retrospective replay (research/replay/). Every layer of the model becomes a
