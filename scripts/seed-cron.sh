@@ -161,6 +161,9 @@ case "$TIER" in
     run seed-gas-storage-countries.mjs 240
     run seed-jodi-oil.mjs 240
     run seed-jodi-gas.mjs 240
+    # EIA weekly series from the bulk files (22/12/2026, ~60 MB): before the
+    # seeders that read the snapshot.
+    run seed-eia-bulk.mjs 420
     run seed-eia-petroleum.mjs 240
     run seed-energy-spine.mjs 240
     run seed-ember-electricity.mjs 240
@@ -176,7 +179,7 @@ case "$TIER" in
     run seed-climate-zone-normals.mjs 3000
     # Everything without a tier of its own: the weekly catch-all, without the
     # OUT_OF_SCOPE_SEEDERS (defined above).
-    export SEED_SKIP="seed-climate-zone-normals.mjs,seed-trade-flows.mjs,seed-portwatch-port-activity.mjs,seed-bundle-portwatch-port-activity.mjs,seed-fire-detections.mjs,seed-climate-disasters.mjs,seed-gie-gas-storage.mjs,seed-gas-storage-countries.mjs,seed-jodi-oil.mjs,seed-jodi-gas.mjs,seed-eia-petroleum.mjs,seed-economy.mjs,seed-energy-spine.mjs,seed-ember-electricity.mjs,seed-fuel-shortages.mjs,seed-hormuz.mjs,seed-portwatch-disruptions.mjs,seed-bundle-energy-sources.mjs,seed-eu-sanctions.mjs,seed-policy-eu-acts.mjs,seed-eu-trade.mjs,market-quotes,commodity,insights,forecasts,correlation,gdelt-intel,cross-source,chokepoint,ecb-fx,acled,sanctions,ucdp,earthquakes,thesis-triggers,natural-events,climate-anomalies,supply-chain-trade,seed-portwatch.mjs,${OUT_OF_SCOPE_SEEDERS}"
+    export SEED_SKIP="seed-climate-zone-normals.mjs,seed-trade-flows.mjs,seed-portwatch-port-activity.mjs,seed-bundle-portwatch-port-activity.mjs,seed-fire-detections.mjs,seed-climate-disasters.mjs,seed-gie-gas-storage.mjs,seed-gas-storage-countries.mjs,seed-jodi-oil.mjs,seed-jodi-gas.mjs,seed-eia-bulk.mjs,seed-eia-petroleum.mjs,seed-economy.mjs,seed-energy-spine.mjs,seed-ember-electricity.mjs,seed-fuel-shortages.mjs,seed-hormuz.mjs,seed-portwatch-disruptions.mjs,seed-bundle-energy-sources.mjs,seed-eu-sanctions.mjs,seed-policy-eu-acts.mjs,seed-eu-trade.mjs,market-quotes,commodity,insights,forecasts,correlation,gdelt-intel,cross-source,chokepoint,ecb-fx,acled,sanctions,ucdp,earthquakes,thesis-triggers,natural-events,climate-anomalies,supply-chain-trade,seed-portwatch.mjs,${OUT_OF_SCOPE_SEEDERS}"
     run "" 240
     ;;
   *)

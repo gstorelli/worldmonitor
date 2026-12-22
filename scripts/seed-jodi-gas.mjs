@@ -167,7 +167,7 @@ export function assessChinaGasCoverage(records, now = new Date()) {
  * instead of serving a frozen vintage as if it were current.
  *
  * @param {Parameters<typeof assessChinaGasCoverage>[0]} records
- * @param {Date} now
+ * @param {Date | number} now runSeed passes epoch milliseconds
  */
 export function gasContentMeta(records, now = new Date()) {
   return jodiDatasetContentMeta(records, hasGasMeasurements, now);

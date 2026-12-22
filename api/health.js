@@ -313,6 +313,7 @@ const STANDALONE_KEYS = {
   policyEuActs:       'policy:eu-acts:v1',
   // Fork: EU/Italy imports (Comext) and EU duties (WTO) for the 8 thesis goods.
   euTradeGoods:       'trade:eu-goods:v1',
+  eiaBulk:            'energy:eia-bulk:v1',
   // Fork: EU consolidated sanctions list, aggregated (scripts/seed-eu-sanctions.mjs).
   euSanctions:        'sanctions:eu:v1',
   humanitarianSummary: 'conflict:humanitarian:v1',
@@ -533,6 +534,7 @@ const SEED_META = {
   thesisTriggers:   { key: 'seed-meta:thesis:triggers',         maxStaleMin: 90 }, // fork: hourly `thesis` cron tier
   policyEuActs:     { key: 'seed-meta:policy:eu-acts',          maxStaleMin: 1080 }, // fork: `slow` tier every 6h
   euTradeGoods:     { key: 'seed-meta:trade:eu-goods',          maxStaleMin: 1080 }, // fork: `context` tier every 6h
+  eiaBulk:          { key: 'seed-meta:energy:eia-bulk',         maxStaleMin: 1080, minRecordCount: 10 }, // fork: `context` tier every 6h; input of the EIA seeders
   euSanctions:      { key: 'seed-meta:sanctions:eu',            maxStaleMin: 1080 }, // fork: `slow` tier every 6h
   wildfires:        { key: 'seed-meta:wildfire:fires',          maxStaleMin: 180 }, // fork: thesis tier, hourly (11/11/2026); // FIRMS NRT resets at midnight UTC; new-day data takes 3-6h to accumulate
   wildfiresBootstrap: { key: 'seed-meta:wildfire:fires-bootstrap', maxStaleMin: 180 }, // fork: thesis tier, hourly (11/11/2026); // Compact CDN payload is a distinct publish target; monitor it so canonical fallback cannot hide transform/write failures.

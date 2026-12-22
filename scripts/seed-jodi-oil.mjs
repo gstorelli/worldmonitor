@@ -77,15 +77,25 @@ function splitCsvLine(line) {
   return fields;
 }
 
-export function parseCsv(text) {
-  const lines = text.split('\n');
-  if (!lines.length) return [];
-  const header = splitCsvLine(lines[0]);
+/**
+ * @param {string} text
+ * @param {{ unit?: string }} [options] keep only rows in this UNIT_MEASURE,
+ *   dropped before a row object is built
+ */
+export function parseCsv(text, { unit } = {}) {
+  const headerEnd = text.indexOf('\n');
+  const header = splitCsvLine(headerEnd === -1 ? text : text.slice(0, headerEnd));
+  const unitColumn = header.indexOf('UNIT_MEASURE');
   const rows = [];
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
+  // Line by line: text.split('\n') would hold every line of a 26 MB file at once.
+  for (let start = headerEnd + 1; headerEnd !== -1 && start < text.length;) {
+    const newline = text.indexOf('\n', start);
+    const end = newline === -1 ? text.length : newline;
+    const line = text.slice(start, end).trim();
+    start = end + 1;
     if (!line) continue;
     const parts = splitCsvLine(line);
+    if (unit && parts[unitColumn] !== unit) continue;
     const row = {};
     for (let j = 0; j < header.length; j++) {
       row[header[j]] = parts[j] ?? '';
@@ -341,14 +351,10 @@ export function mergeSourceRows(
   if (!secondaryCurrent && !secondaryPrior) {
     throw new Error('Both secondary JODI CSV files failed to download; product-level data unavailable');
   }
-  const allRows = [
-    ...(primaryCurrent ? parseCsv(primaryCurrent) : []),
-    ...(primaryPrior ? parseCsv(primaryPrior) : []),
-    ...(secondaryCurrent ? parseCsv(secondaryCurrent) : []),
-    ...(secondaryPrior ? parseCsv(secondaryPrior) : []),
-    ...(secondaryLookback ? parseCsv(secondaryLookback) : []),
-  ];
-  return allRows.filter(r => r.UNIT_MEASURE === 'KBD');
+  // Five files hold ~95 MB of text. Building a row for every unit and filtering
+  // afterwards ran out of heap in the 1 GB seeder container (22/12/2026).
+  return [primaryCurrent, primaryPrior, secondaryCurrent, secondaryPrior, secondaryLookback]
+    .flatMap((text) => (text ? parseCsv(text, { unit: 'KBD' }) : []));
 }
 
 /**

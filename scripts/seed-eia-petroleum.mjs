@@ -2,6 +2,7 @@
 // @ts-check
 
 import { loadEnvFile, runSeed } from './_seed-utils.mjs';
+import { readBulkRows } from './_eia-bulk.mjs';
 import { EIA_HEADERS, describeEiaRefusal } from './_eia-http.mjs';
 
 loadEnvFile(import.meta.url);
@@ -73,6 +74,12 @@ export function validatePetroleum(agg) {
  * @returns {Promise<SeriesPoint | null>}
  */
 async function fetchOne(key, seriesId, apiKey) {
+  const bulkRows = await readBulkRows(seriesId);
+  if (bulkRows) return parseSeries({ response: { data: bulkRows } });
+  if (!apiKey) {
+    console.warn(`  [EIA] ${key} not in the bulk snapshot and EIA_API_KEY not set`);
+    return null;
+  }
   const url = `https://api.eia.gov/v2/seriesid/${seriesId}?api_key=${apiKey}&num=2`;
   try {
     const resp = await fetch(url, {
@@ -97,8 +104,7 @@ async function fetchOne(key, seriesId, apiKey) {
  * @returns {Promise<EiaPetroleum>}
  */
 async function fetchEiaPetroleum() {
-  const apiKey = process.env.EIA_API_KEY;
-  if (!apiKey) throw new Error('EIA_API_KEY not set');
+  const apiKey = process.env.EIA_API_KEY ?? '';
 
   const entries = /** @type {[keyof typeof SERIES, string][]} */ (Object.entries(SERIES));
   const pairs = await Promise.all(

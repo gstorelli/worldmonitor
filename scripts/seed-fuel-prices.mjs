@@ -2,6 +2,7 @@
 
 import ExcelJS from 'exceljs';
 import { loadEnvFile, CHROME_UA, runSeed, readSeedSnapshot, getSharedFxRates, SHARED_FX_FALLBACKS, resolveProxyForConnect, httpsProxyFetchRaw } from './_seed-utils.mjs';
+import { readBulkRows } from './_eia-bulk.mjs';
 import { EIA_HEADERS, describeEiaRefusal } from './_eia-http.mjs';
 
 loadEnvFile(import.meta.url);
@@ -255,27 +256,41 @@ async function fetchMexico() {
   }
 }
 
+// US rows from the bulk snapshot (no key), newest first like the API's.
+async function bulkUsFuelRows() {
+  const ids = ['EMM_EPMR_PTE_NUS_DPG', 'EMD_EPD2DXL0_PTE_NUS_DPG'];
+  const perSeries = await Promise.all(ids.map(async (id) => (
+    (await readBulkRows(`PET.${id}.W`))?.map((row) => ({ ...row, series: id }))
+  )));
+  if (perSeries.some((rows) => !rows)) return null;
+  return perSeries.flat().sort((a, b) => b.period.localeCompare(a.period));
+}
+
+async function apiUsFuelRows(baseDelayMs) {
+  const apiKey = process.env.EIA_API_KEY || '';
+  if (!apiKey) {
+    console.warn('  [US] EIA_API_KEY not set, skipping');
+    return null;
+  }
+  const url = `https://api.eia.gov/v2/petroleum/pri/gnd/data/?api_key=${apiKey}&data[]=value&facets[series][]=EMM_EPMR_PTE_NUS_DPG&facets[series][]=EMD_EPD2DXL0_PTE_NUS_DPG&sort[0][column]=period&sort[0][direction]=desc&length=4`;
+  console.log(`  [US] Fetching EIA: ${url.replace(/api_key=[^&]+/, 'api_key=***')}`);
+  // EIA's gateway intermittently 502s. US is a critical + untolerated source,
+  // so a single unretried blip rejects the whole publish — retry transient errors.
+  const resp = await withFuelRetry('US', async () => {
+    const r = await globalThis.fetch(url, {
+      headers: EIA_HEADERS,
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!r.ok) throw new Error(await describeEiaRefusal(r));
+    return r;
+  }, { baseDelayMs });
+  const data = await resp.json();
+  return data?.response?.data;
+}
+
 export async function fetchUS_EIA({ baseDelayMs } = {}) {
   try {
-    const apiKey = process.env.EIA_API_KEY || '';
-    if (!apiKey) {
-      console.warn('  [US] EIA_API_KEY not set, skipping');
-      return [];
-    }
-    const url = `https://api.eia.gov/v2/petroleum/pri/gnd/data/?api_key=${apiKey}&data[]=value&facets[series][]=EMM_EPMR_PTE_NUS_DPG&facets[series][]=EMD_EPD2DXL0_PTE_NUS_DPG&sort[0][column]=period&sort[0][direction]=desc&length=4`;
-    console.log(`  [US] Fetching EIA: ${url.replace(/api_key=[^&]+/, 'api_key=***')}`);
-    // EIA's gateway intermittently 502s. US is a critical + untolerated source,
-    // so a single unretried blip rejects the whole publish — retry transient errors.
-    const resp = await withFuelRetry('US', async () => {
-      const r = await globalThis.fetch(url, {
-        headers: EIA_HEADERS,
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!r.ok) throw new Error(await describeEiaRefusal(r));
-      return r;
-    }, { baseDelayMs });
-    const data = await resp.json();
-    const rows = data?.response?.data;
+    const rows = await bulkUsFuelRows() ?? await apiUsFuelRows(baseDelayMs);
     if (!Array.isArray(rows) || rows.length === 0) return [];
 
     const GALLONS_TO_LITERS = 3.785411784;
