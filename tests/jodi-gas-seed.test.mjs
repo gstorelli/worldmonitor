@@ -13,6 +13,7 @@ import {
   validateGasCountries,
   buildLngVulnerabilityIndex,
   gasZipUrlFromIndex,
+  gasContentMeta,
 } from '../scripts/seed-jodi-gas.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -21,6 +22,20 @@ const FIXTURE_DIR = resolve(__dirname, 'fixtures');
 describe('CANONICAL_KEY', () => {
   it('is energy:jodi-gas:v1:_countries', () => {
     assert.equal(CANONICAL_KEY, 'energy:jodi-gas:v1:_countries');
+  });
+});
+
+describe('gasContentMeta', () => {
+  it('dates the snapshot when called the way runSeed does, with epoch milliseconds', () => {
+    const records = Array.from({ length: 60 }, (_, i) => ({
+      iso2: `C${i}`, dataMonth: '2026-10', totalDemandTj: 100, lngImportsTj: 10,
+      pipeImportsTj: 10, totalImportsTj: 20, productionTj: 5, closingStockTj: 5, exportsTj: 1,
+    }));
+    const now = new Date('2026-12-22T15:50:00Z');
+    const meta = gasContentMeta(records, now.getTime());
+    assert.ok(meta?.newestItemAt, 'content age must be known');
+    assert.deepEqual(meta, gasContentMeta(records, now));
+    assert.equal(gasContentMeta(records, Number.NaN), null);
   });
 });
 

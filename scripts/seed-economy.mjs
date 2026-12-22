@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { loadEnvFile, CHROME_UA, runSeed, writeExtraKeyWithMeta, sleep, resolveProxy, resolveProxyForConnect, fredFetchJson, curlFetch } from './_seed-utils.mjs';
+import { readBulkRows } from './_eia-bulk.mjs';
 import { EIA_HEADERS, describeEiaRefusal } from './_eia-http.mjs';
 
 loadEnvFile(import.meta.url);
@@ -63,6 +64,14 @@ async function eiaFetchJson(url, label, { timeoutMs = 20_000, attempts = 3 } = {
   throw lastErr;
 }
 
+// Weekly rows, newest first: bulk snapshot first (no key), then the API.
+async function eiaRows(seriesId, apiUrl, label) {
+  const bulkRows = await readBulkRows(seriesId);
+  if (bulkRows) return bulkRows;
+  if (!process.env.EIA_API_KEY) throw new Error(`EIA ${label}: not in the bulk snapshot and EIA_API_KEY missing`);
+  return (await eiaFetchJson(apiUrl, label)).response?.data;
+}
+
 // ─── EIA Energy Prices (WTI + Brent) ───
 
 const EIA_COMMODITIES = [
@@ -71,8 +80,7 @@ const EIA_COMMODITIES = [
 ];
 
 async function fetchEnergyPrices() {
-  const apiKey = process.env.EIA_API_KEY;
-  if (!apiKey) throw new Error('Missing EIA_API_KEY');
+  const apiKey = process.env.EIA_API_KEY ?? '';
 
   const prices = [];
   for (const c of EIA_COMMODITIES) {
@@ -85,11 +93,10 @@ async function fetchEnergyPrices() {
       'sort[0][direction]': 'desc',
       length: '2',
     });
-    let data;
+    let rows;
     try {
-      data = await eiaFetchJson(`https://api.eia.gov${c.apiPath}?${params}`, c.commodity);
+      rows = await eiaRows(`PET.${c.facet}.W`, `https://api.eia.gov${c.apiPath}?${params}`, c.commodity);
     } catch (e) { console.warn(`  EIA ${c.commodity}: ${e.message}`); continue; }
-    const rows = data.response?.data;
     if (!rows || rows.length === 0) continue;
     const current = rows[0];
     const previous = rows[1];
@@ -402,8 +409,7 @@ async function fetchMacroSignals(proxyAuth = null) {
 // ─── EIA Crude Oil Inventories (WCRSTUS1) ───
 
 async function fetchCrudeInventories() {
-  const apiKey = process.env.EIA_API_KEY;
-  if (!apiKey) throw new Error('Missing EIA_API_KEY');
+  const apiKey = process.env.EIA_API_KEY ?? '';
 
   const params = new URLSearchParams({
     api_key: apiKey,
@@ -414,8 +420,7 @@ async function fetchCrudeInventories() {
     'sort[0][direction]': 'desc',
     length: '9', // fetch 9 so the oldest of 8 has a prior week for weeklyChangeMb
   });
-  const data = await eiaFetchJson(`https://api.eia.gov/v2/petroleum/stoc/wstk/data/?${params}`, 'WCRSTUS1');
-  const rows = data.response?.data;
+  const rows = await eiaRows('PET.WCRSTUS1.W', `https://api.eia.gov/v2/petroleum/stoc/wstk/data/?${params}`, 'WCRSTUS1');
   if (!rows || rows.length === 0) throw new Error('EIA WCRSTUS1: no data rows');
 
   // rows are sorted newest-first; compute weeklyChangeMb for each week vs. next (older)
@@ -451,8 +456,7 @@ async function fetchCrudeInventories() {
 // ─── EIA Natural Gas Storage (NW2_EPG0_SWO_R48_BCF) ───
 
 async function fetchNatGasStorage() {
-  const apiKey = process.env.EIA_API_KEY;
-  if (!apiKey) throw new Error('Missing EIA_API_KEY');
+  const apiKey = process.env.EIA_API_KEY ?? '';
 
   const params = new URLSearchParams({
     api_key: apiKey,
@@ -463,8 +467,7 @@ async function fetchNatGasStorage() {
     'sort[0][direction]': 'desc',
     length: '9', // fetch 9 so the oldest of 8 has a prior week for weeklyChangeBcf
   });
-  const data = await eiaFetchJson(`https://api.eia.gov/v2/natural-gas/stor/wkly/data/?${params}`, 'NW2_EPG0_SWO_R48_BCF');
-  const rows = data.response?.data;
+  const rows = await eiaRows('NG.NW2_EPG0_SWO_R48_BCF.W', `https://api.eia.gov/v2/natural-gas/stor/wkly/data/?${params}`, 'NW2_EPG0_SWO_R48_BCF');
   if (!rows || rows.length === 0) throw new Error('EIA NW2_EPG0_SWO_R48_BCF: no data rows');
 
   // rows are sorted newest-first; compute weeklyChangeBcf for each week vs. next (older)
@@ -512,8 +515,7 @@ export function parseEiaSprRow(row) {
 }
 
 async function fetchSprLevels() {
-  const apiKey = process.env.EIA_API_KEY;
-  if (!apiKey) throw new Error('Missing EIA_API_KEY');
+  const apiKey = process.env.EIA_API_KEY ?? '';
 
   const params = new URLSearchParams({
     api_key: apiKey,
@@ -524,8 +526,7 @@ async function fetchSprLevels() {
     'sort[0][direction]': 'desc',
     length: '9', // fetch 9 so we can compute 4-week change
   });
-  const data = await eiaFetchJson(`https://api.eia.gov/v2/petroleum/stoc/wstk/data/?${params}`, 'WCSSTUS1');
-  const rows = data.response?.data;
+  const rows = await eiaRows('PET.WCSSTUS1.W', `https://api.eia.gov/v2/petroleum/stoc/wstk/data/?${params}`, 'WCSSTUS1');
   if (!rows || rows.length === 0) throw new Error('EIA WCSSTUS1: no data rows');
 
   // rows are sorted newest-first
@@ -577,8 +578,7 @@ export function parseEiaRefineryRow(row) {
 }
 
 async function fetchRefineryInputs() {
-  const apiKey = process.env.EIA_API_KEY;
-  if (!apiKey) throw new Error('Missing EIA_API_KEY');
+  const apiKey = process.env.EIA_API_KEY ?? '';
 
   const params = new URLSearchParams({
     api_key: apiKey,
@@ -590,8 +590,7 @@ async function fetchRefineryInputs() {
     'sort[0][direction]': 'desc',
     length: '9', // fetch 9 so the oldest of 8 has a prior week for WoW change
   });
-  const data = await eiaFetchJson(`https://api.eia.gov/v2/petroleum/pnp/wiup/data/?${params}`, 'WCRRIUS2');
-  const rows = data.response?.data;
+  const rows = await eiaRows('PET.WCRRIUS2.W', `https://api.eia.gov/v2/petroleum/pnp/wiup/data/?${params}`, 'WCRRIUS2');
   if (!rows || rows.length === 0) throw new Error('EIA WCRRIUS2: no data rows');
 
   // rows are sorted newest-first
