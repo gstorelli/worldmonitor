@@ -2,28 +2,48 @@
 // Recent EU legal acts touching the thesis goods or trade defence (antidumping,
 // countervailing duties, tariffs, CN classification), from the Publications
 // Office SPARQL endpoint. Feeds the Policy workspace "Monitor" tab via
-// /api/policy/registry. Runs every 6 hours in the `slow` cron tier.
+// /api/policy/registry, and the legal clerk ("Proposte" tab) with OJ C notices and
+// acts that cite the register. Runs every 6 hours in the `slow` cron tier.
 
+import { readFileSync } from 'node:fs';
 import { CHROME_UA, loadEnvFile, runSeed } from './_seed-utils.mjs';
-import { ACTS_WINDOW_DAYS, EU_ACTS_KEY, SPARQL_ENDPOINT, actsFromBindings, buildActsQuery } from './_policy-eu-acts.mjs';
+import { ACTS_WINDOW_DAYS, EU_ACTS_KEY, SPARQL_ENDPOINT, actsFromBindings, buildActsQuery, buildNoticesQuery, clerkActs } from './_policy-eu-acts.mjs';
 
 loadEnvFile(import.meta.url);
 
 const CACHE_TTL = 3 * 24 * 60 * 60; // 3 days: survives a day of SPARQL outages at a 6h cadence
 
-async function fetchActs() {
-  const since = new Date(Date.now() - ACTS_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
-  const url = `${SPARQL_ENDPOINT}?${new URLSearchParams({ query: buildActsQuery(since) })}`;
-  const res = await fetch(url, {
+async function sparql(query, timeoutMs) {
+  const res = await fetch(`${SPARQL_ENDPOINT}?${new URLSearchParams({ query })}`, {
     headers: { Accept: 'application/sparql-results+json', 'User-Agent': CHROME_UA },
-    signal: AbortSignal.timeout(90_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`SPARQL HTTP ${res.status}`);
-  const json = await res.json();
+  return res.json();
+}
+
+function registerCelex() {
+  const registry = JSON.parse(readFileSync(new URL('../data/policy-registry.json', import.meta.url), 'utf8'));
+  return registry.entries.map((e) => e.celex).filter(Boolean);
+}
+
+async function fetchActs() {
+  const since = new Date(Date.now() - ACTS_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const json = await sparql(buildActsQuery(since), 90_000);
   const total = json?.results?.bindings?.length ?? 0;
   const acts = actsFromBindings(json);
   console.log(`  [EU_ACTS] ${total} acts since ${since}, ${acts.length} relevant`);
-  return { windowDays: ACTS_WINDOW_DAYS, since, scanned: total, source: 'Publications Office SPARQL (CELLAR)', acts };
+  // The notices are an extra: without them the acts are still published, and the
+  // payload says so.
+  let notices = null;
+  try {
+    notices = await sparql(buildNoticesQuery(since), 60_000);
+  } catch (err) {
+    console.warn(`  [EU_ACTS] OJ C notices not read: ${err.message}`);
+  }
+  const forClerk = clerkActs(json, notices, registerCelex());
+  console.log(`  [EU_ACTS] ${notices ? notices.results?.bindings?.length ?? 0 : 'no'} OJ C notices, ${forClerk.length} more acts for the legal clerk`);
+  return { windowDays: ACTS_WINDOW_DAYS, since, scanned: total, source: 'Publications Office SPARQL (CELLAR)', acts, clerkActs: forClerk, noticesRead: notices !== null };
 }
 
 function validate(data) {

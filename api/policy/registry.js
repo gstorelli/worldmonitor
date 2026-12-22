@@ -57,7 +57,7 @@ export default async function handler(request) {
     }
     const euActs = unwrapEnvelope(await redisGet(restUrl, restToken, EU_ACTS_KEY).catch(() => null)).data;
     if (euActs && typeof euActs === 'object' && Array.isArray(euActs.acts)) {
-      acts = { since: euActs.since ?? null, windowDays: euActs.windowDays ?? null, scanned: euActs.scanned ?? null, items: euActs.acts };
+      acts = { since: euActs.since ?? null, windowDays: euActs.windowDays ?? null, scanned: euActs.scanned ?? null, items: euActs.acts, clerkItems: Array.isArray(euActs.clerkActs) ? euActs.clerkActs : [], noticesRead: euActs.noticesRead === true };
     }
   }
 
