@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { loadEnvFile, CHROME_UA, runSeed, writeExtraKeyWithMeta, sleep, resolveProxy, resolveProxyForConnect, fredFetchJson, curlFetch } from './_seed-utils.mjs';
+import { EIA_HEADERS, describeEiaRefusal } from './_eia-http.mjs';
 
 loadEnvFile(import.meta.url);
 
@@ -43,11 +44,11 @@ async function eiaFetchJson(url, label, { timeoutMs = 20_000, attempts = 3 } = {
   for (let i = 1; i <= attempts; i++) {
     try {
       const resp = await fetch(url, {
-        headers: { Accept: 'application/json', 'User-Agent': CHROME_UA },
+        headers: EIA_HEADERS,
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (resp.ok) return await resp.json();
-      const err = Object.assign(new Error(`EIA ${label}: HTTP ${resp.status}`), { status: resp.status });
+      const err = Object.assign(new Error(`EIA ${label}: ${await describeEiaRefusal(resp)}`), { status: resp.status });
       // Only 5xx is transient; 4xx is a permanent config/request error — bail immediately.
       if (resp.status < 500) throw err;
       lastErr = err;
@@ -128,9 +129,12 @@ async function fetchCapacityForSource(sourceCode, apiKey, startYear) {
   });
   const resp = await fetch(
     `https://api.eia.gov/v2/electricity/state-electricity-profiles/capability/data/?${params}`,
-    { headers: { Accept: 'application/json', 'User-Agent': CHROME_UA }, signal: AbortSignal.timeout(15_000) },
+    { headers: EIA_HEADERS, signal: AbortSignal.timeout(15_000) },
   );
-  if (!resp.ok) return new Map();
+  if (!resp.ok) {
+    console.warn(`  EIA capacity ${sourceCode}: ${await describeEiaRefusal(resp)}`);
+    return new Map();
+  }
   const data = await resp.json();
   const rows = data.response?.data || [];
   const yearTotals = new Map();
