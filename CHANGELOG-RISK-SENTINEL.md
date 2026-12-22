@@ -8,7 +8,7 @@ Formato di ogni voce: numero della PR, cosa cambia per chi usa il portale, event
 
 ## 22 dicembre 2026
 
-- **#PRNUM**: replay storico 2019–2024 completato secondo il protocollo dell'Anno 2 (nessun valore cambiato): confronto di R0, F1 e F2 a parità di falsi allarmi con le finestre prima e dopo l'interruzione, confronto strict/corridor sugli stretti, secondo tempo di anticipo alla frontiera sui dati mensili Comext, sensibilità una alla volta (`src/services/thesis/replay-evaluation.ts`, `research/replay/run-replay-v1.mts`). Corretto il confronto ShakeMap di Hualien, che usava il massimo della mappa come intensità ai nodi. README del replay allineato al protocollo v1.0, approvato dalla tutor il 18/12/2026. Nessun cambiamento nel portale.
+- **#106**: replay storico 2019–2024 completato secondo il protocollo dell'Anno 2 (nessun valore cambiato): confronto di R0, F1 e F2 a parità di falsi allarmi con le finestre prima e dopo l'interruzione, confronto strict/corridor sugli stretti, secondo tempo di anticipo alla frontiera sui dati mensili Comext, sensibilità una alla volta (`src/services/thesis/replay-evaluation.ts`, `research/replay/run-replay-v1.mts`). Corretto il confronto ShakeMap di Hualien, che usava il massimo della mappa come intensità ai nodi. README del replay allineato al protocollo v1.0, approvato dalla tutor il 18/12/2026. Nessun cambiamento nel portale.
 
 ## 10 dicembre 2026
 
