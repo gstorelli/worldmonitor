@@ -8,7 +8,7 @@ Formato di ogni voce: numero della PR, cosa cambia per chi usa il portale, event
 
 ## 30 dicembre 2026
 
-- **#PRNUM**: aggiornato Vite da 7.3.5 a 7.3.8 in `pro-test` (le pagine `/pro` ereditate) per l'advisory critico `GHSA-p4f5-76q4-ffq7`, che faceva fallire `Security Audit` su `main`. Il difetto riguarda il server di sviluppo di Vite esposto in rete; la build rigenera `public/pro` identico a prima, quindi nel portale non cambia nulla. Sul server: nessuna azione.
+- **#109**: aggiornato Vite da 7.3.5 a 7.3.8 in `pro-test` (le pagine `/pro` ereditate) per l'advisory critico `GHSA-p4f5-76q4-ffq7`, che faceva fallire `Security Audit` su `main`. Il difetto riguarda il server di sviluppo di Vite esposto in rete; la build rigenera `public/pro` identico a prima, quindi nel portale non cambia nulla. Sul server: nessuna azione.
 
 ## 22 dicembre 2026
 
