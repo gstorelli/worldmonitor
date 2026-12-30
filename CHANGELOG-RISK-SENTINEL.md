@@ -6,6 +6,10 @@ Ogni merge su `main` ripubblica la produzione (`risksentinel.opencyber.org`). Ch
 
 Formato di ogni voce: numero della PR, cosa cambia per chi usa il portale, eventuale azione sul server dopo il merge.
 
+## 30 dicembre 2026
+
+- **#109**: aggiornato Vite da 7.3.5 a 7.3.8 in `pro-test` (le pagine `/pro` ereditate) per l'advisory critico `GHSA-p4f5-76q4-ffq7`, che faceva fallire `Security Audit` su `main`. Il difetto riguarda il server di sviluppo di Vite esposto in rete; la build rigenera `public/pro` identico a prima, quindi nel portale non cambia nulla. Sul server: nessuna azione.
+
 ## 22 dicembre 2026
 
 - **#108**: Policy ha una scheda «Proposte»: il cancelliere giuridico (`legal-clerk.ts`, secondo modulo 4.0 nel portale) confronta gli atti UE degli ultimi 30 giorni con il registro e propone nuove voci, voci da aggiornare, riesami, scadenze e indagini aperte. Un amministratore approva o scarta, con una nota; restano chi, quando e lo storico (`/api/policy/proposals`). Approvare non modifica il registro né lo strato C: dove il titolo basta, prepara una bozza da completare sul testo e aggiungere con una modifica al file. Regole corrette rispetto alla #103: solo l'apertura di un riesame propone «in riesame» (non un avviso di scadenza imminente né un riesame concluso) e un atto si collega alla voce che cita nel titolo. Il seeder degli atti UE legge ora anche gli avvisi della serie C e gli atti che citano il registro, tenuti separati: «Atti UE recenti» e le notifiche non cambiano. Gli additivi per mangimi al rame non contano più come atti sul rame. Sul server: nessuna azione, il seeder riparte da solo dopo il deploy.
