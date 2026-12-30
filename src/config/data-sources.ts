@@ -504,6 +504,15 @@ export const WORKSPACE_SOURCES: Record<string, DataSource[]> = {
       code: 'scripts/seed-policy-eu-acts.mjs',
     },
   ],
+  'policy.proposals': [
+    {
+      what: 'Proposte di aggiornamento: atti UE degli ultimi 30 giorni confrontati con il registro',
+      source: 'Ufficio delle pubblicazioni dell\u2019UE, endpoint SPARQL (CELLAR); registro normativo del portale',
+      url: 'https://publications.europa.eu/webapi/rdf/sparql',
+      code: 'src/services/thesis/agents/legal-clerk.ts; api/policy/proposals.js (decisioni)',
+      note: 'Regole deterministiche sul solo titolo dell\u2019atto, nessun modello linguistico. Le decisioni sono prese da un amministratore e non modificano il registro.',
+    },
+  ],
   'policy.monitor': [
     {
       what: 'Regolamenti, decisioni e direttive UE degli ultimi 30 giorni (titolo in italiano), filtrati per beni della tesi e misure commerciali',

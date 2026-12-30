@@ -621,6 +621,29 @@
   border-color: #263241;
 }
 
+.rs-prop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.rs-prop-actions .rs-prop-note {
+  max-width: 360px;
+}
+
+.rs-prop-draft pre {
+  max-height: 280px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+
 .rs-chip-expiring {
   color: var(--red);
   border-color: var(--red);

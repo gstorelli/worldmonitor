@@ -161,7 +161,7 @@ describe('RS4 Cancelliere Giuridico (#205)', () => {
       celex: '32021R2012',
       goods: ['7502'],
       statusCode: 'verificata',
-      reference: 'Reg. 2021/2012',
+      reference: 'Reg. 2021/2012 (antidumping)',
     },
   ];
 
@@ -177,8 +177,10 @@ describe('RS4 Cancelliere Giuridico (#205)', () => {
     assert.equal(proposals.length, 2);
 
     const review = proposals.find((p) => p.celex === '52026XC05783')!;
-    assert.equal(review.action, 'flag-expiry-review');
-    assert.equal(review.proposedStatusCode, 'in-riesame');
+    // A notice of impending expiry opens no review: it suggests no status.
+    assert.equal(review.action, 'flag-expiry');
+    assert.equal(review.proposedStatusCode, null);
+    assert.equal(review.matchBasis, 'good');
     assert.equal(review.fourEyesStatus, 'pending-human-review');
     assert.deepEqual(review.matchedRegistryIds, ['eu-reg-2021-2012-inox']);
 
